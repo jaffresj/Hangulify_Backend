@@ -1,4 +1,13 @@
 # Backend
+- Launch venv: .\venv\Scripts\activate
+- Launch server: node server.js
+
+- npm install cookie-parser
+- npm install nodemailer  
+- npm install express jsonwebtoken bcryptjs body-parser mysql2 sequelize cors
+- npm install dotenv
+- npm install express-validator
+- pip install nodeenv
 
 
 
