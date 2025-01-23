@@ -9,21 +9,16 @@ exports.register = async (req, res) => {
     const { email, password, username, role } = req.body;
 
     try {
-        // Vérifier si le rôle existe
         const roleExists = await Role.findOne({ where: { role } });
-        if (role != "etudiant" && role != "professeur" && !roleExists) return res.status(400).send({ error: 'Rôle invalide' });
+        if (role != "etudiant" && role != "professor" && !roleExists) return res.status(400).send({ error: 'Rôle invalide' });
 
-        // Vérifier si l'email existe
         const userExists = await User.findOne({ where: { email } });
         if (userExists) return res.status(400).send({ error: 'Email déjà utilisé' });
 
-        // Hasher le mot de passe
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Générez un jeton de vérification unique
         const verificationToken = uuidv4();
 
-        // Créer l'utilisateur
         const newUser = await User.create({
             email,
             password: hashedPassword,
@@ -33,7 +28,6 @@ exports.register = async (req, res) => {
             verificationToken,
         });
 
-        // Envoyer un email de vérification
         const verificationUrl = `${process.env.FRONTEND_URL}/auth/verify-email?token=${verificationToken}`;
         await transporter.sendMail({
             from: process.env.EMAIL_USER,
@@ -99,11 +93,9 @@ exports.verifyEmail = async (req, res) => {
     const { token } = req.query;
 
     try {
-        // Rechercher l'utilisateur par token
         const user = await User.findOne({ where: { verificationToken: token } });
         if (!user) return res.status(400).send({ error: 'Token invalide ou utilisateur non trouvé' });
 
-        // Mettre à jour isVerified
         user.isVerified = true;
         user.verificationToken = null;
         await user.save();
@@ -117,7 +109,7 @@ exports.verifyEmail = async (req, res) => {
 
 
 exports.refreshToken = async (req, res) => {
-    const { refreshToken } = req.cookies; // Récupérer le refresh token du cookie
+    const { refreshToken } = req.cookies;
 
     if (!refreshToken) {
         return res.status(403).send({ error: 'Refresh token manquant' });
@@ -126,21 +118,18 @@ exports.refreshToken = async (req, res) => {
     try {
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-        // Générer un nouveau access token
         const newAccessToken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
             { expiresIn: '15m' }
         );
 
-        // Générer un nouveau refresh token
         const newRefreshToken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_REFRESH_SECRET,
             { expiresIn: '7d' }
         );
 
-        // Envoyer le nouveau refresh token dans un cookie sécurisé
         res.cookie('refreshToken', newRefreshToken, {
             httpOnly: true,
             secure: true,

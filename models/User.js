@@ -44,7 +44,7 @@ const User = db.define('User', {
   },
 }, {
   tableName: 'users',
-  timestamps: false, // Pas de `createdAt` ni `updatedAt` automatiques
+  timestamps: false, 
 });
 
 // Ajouter la relation avec Role

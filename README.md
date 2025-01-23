@@ -7,6 +7,7 @@
 - npm install express jsonwebtoken bcryptjs body-parser mysql2 sequelize cors
 - npm install dotenv
 - npm install express-validator
+- npm install node-cron
 - pip install nodeenv
 
 

@@ -25,7 +25,7 @@ exports.refreshToken = async (req, res) => {
         const newAccessToken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
-            { expiresIn: '7d' }
+            { expiresIn: '20d' }
         );
 
         res.status(200).send({ accessToken: newAccessToken });

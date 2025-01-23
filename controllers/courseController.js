@@ -1,30 +1,38 @@
 const Course = require('../models/Course');
 const CourseSection = require('../models/CourseSection');
 const CourseAccess = require('../models/CourseAccess');
+const User = require('../models/User');
 
 exports.createCourse = async (req, res) => {
     const { title, description, is_public, sections } = req.body;
-    const professeur_id = req.user.id;
+    const professor_id = req.user.id;
 
     try {
-        // Créer le cours
+        const professor = await User.findByPk(professor_id, { attributes: ['username'] });
+        if (!professor) {
+            return res.status(404).send({ error: 'Professeur non trouvé' });
+        }
+
+        professor_username = professor.username;
+
         const course = await Course.create({
             title,
             description,
-            professeur_id,
+            professor_id,
+            professor_username,
             is_public,
         });
 
-        // Créer les sections du cours
         for (let i = 0; i < sections.length; i++) {
             const section = sections[i];
             await CourseSection.create({
                 course_id: course.id,
-                section_type: section.type,
+                section_order: i + 1,
+                title: section.type === 'title' ? section.title : null,
                 content: section.type === 'text' ? section.content : null,
                 file_path: section.type === 'file' ? section.file_path : null,
                 file_type: section.type === 'file' ? section.file_type : null,
-                section_order: i + 1,
+                section_type: section.type,
             });
         }
 
@@ -43,21 +51,30 @@ exports.getCourse = async (req, res) => {
 
     try {
         const course = await Course.findByPk(courseId, {
-            include: [{ model: User, attributes: ['username'], as: 'Professor' }],
+            include: [{ model: User, attributes: ['username'], as: 'professor' }],
         });
 
         if (!course) {
             return res.status(404).send({ error: 'Cours non trouvé' });
         }
 
-        if (!course.is_public && userRole !== 'professeur') {
-            const access = await CourseAccess.findOne({ where: { course_id: courseId, student_id: userId } });
-            if (!access) {
-                return res.status(403).send({ error: 'Accès interdit à ce cours' });
+        if (!course.is_public) {
+            const isProfessor = course.professor_id === userId;
+            const isAdmin = userRole === 'admin' || userRole === 'superAdmin';
+
+            if (!isProfessor && !isAdmin) {
+                const access = await CourseAccess.findOne({ where: { course_id: courseId, student_id: userId } });
+                if (!access) {
+                    return res.status(403).send({ error: 'Accès interdit : vous n\'êtes pas autorisé à accéder à ce cours privé' });
+                }
             }
         }
 
-        const sections = await CourseSection.findAll({ where: { course_id: courseId }, order: [['section_order', 'ASC']] });
+        const sections = await CourseSection.findAll({
+            where: { course_id: courseId },
+            order: [['section_order', 'ASC']],
+        });
+
         res.status(200).send({ course, sections });
     } catch (error) {
         console.error(error);
@@ -66,13 +83,14 @@ exports.getCourse = async (req, res) => {
 };
 
 
+
 exports.updateCourse = async (req, res) => {
     const courseId = req.params.id;
     const { title, description, is_public, sections } = req.body;
     const professorId = req.user.id;
 
     try {
-        // Vérifiez si le cours existe
+        // Vérifiez si le cours existe et appartient au professeur
         const course = await Course.findOne({ where: { id: courseId, professor_id: professorId } });
         if (!course) {
             return res.status(404).send({ error: 'Cours non trouvé ou vous n\'êtes pas autorisé à le modifier' });
@@ -92,11 +110,12 @@ exports.updateCourse = async (req, res) => {
             const section = sections[i];
             await CourseSection.create({
                 course_id: course.id,
-                section_type: section.type,
+                section_order: i + 1,
+                title: section.type === 'title' ? section.title : null,
                 content: section.type === 'text' ? section.content : null,
                 file_path: section.type === 'file' ? section.file_path : null,
                 file_type: section.type === 'file' ? section.file_type : null,
-                section_order: i + 1,
+                section_type: section.type,
             });
         }
 
@@ -113,7 +132,7 @@ exports.deleteCourse = async (req, res) => {
     const professorId = req.user.id;
 
     try {
-        // Vérifiez si le cours existe et appartient au professeur
+        // Vérifiez si le cours existe et appartient au professor
         const course = await Course.findOne({ where: { id: courseId, professor_id: professorId } });
         if (!course) {
             return res.status(404).send({ error: 'Cours non trouvé ou vous n\'êtes pas autorisé à le supprimer' });

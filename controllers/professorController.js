@@ -1,6 +1,5 @@
-const ProfessorStudent = require('../models/ProfessorStudent');
+const professorStudent = require('../models/ProfessorStudent');
 const User = require('../models/User');
-const ProfessorStudent = require('../models/ProfessorStudent');
 const transporter = require('../utils/email');
 const CourseAccess = require('../models/CourseAccess');
 
@@ -8,7 +7,7 @@ exports.getStudents = async (req, res) => {
     const professorId = req.user.id;
 
     try {
-        const students = await ProfessorStudent.findAll({
+        const students = await professorStudent.findAll({
             where: { professor_id: professorId },
             include: [{ model: User, as: 'Student', attributes: ['id', 'username', 'email'] }],
         });
@@ -23,22 +22,27 @@ exports.getStudents = async (req, res) => {
 
 exports.inviteStudent = async (req, res) => {
     const professorId = req.user.id;
-    const { email, username } = req.body;
+    const { email } = req.body;
 
     try {
+        const professor = await User.findByPk(professorId, { attributes: ['username'] });
+        if (!professor) {
+            return res.status(404).send({ error: 'Professeur non trouvé' });
+        }
+
         const student = await User.findOne({ where: { email } });
         if (!student) {
             return res.status(404).send({ error: 'Étudiant non trouvé' });
         }
 
-        await ProfessorStudent.create({ professor_id: professorId, student_id: student.id });
+        await professorStudent.create({ professor_id: professorId, student_id: student.id });
 
-        // Envoyer un email d’invitation
         await transporter.sendMail({
             from: process.env.EMAIL_USER,
             to: email,
             subject: 'Invitation à rejoindre un cours',
-            html: `<p>Bonjour ${username},</p><p>Vous avez été invité à rejoindre les cours de ${req.user.username}.</p>`,
+            html: `<p>Bonjour,</p>
+                   <p>Vous avez été invité à rejoindre les cours de ${professor.username}. Connectez-vous pour accéder aux cours.</p>`,
         });
 
         res.status(200).send({ message: 'Invitation envoyée avec succès' });
@@ -53,13 +57,13 @@ exports.setCourseAccess = async (req, res) => {
     const { courseId, studentIds } = req.body;
 
     try {
-        await CourseAccess.destroy({ where: { course_id: courseId } }); // Supprimer les anciens accès
+        await CourseAccess.destroy({ where: { course_id: courseId } });
 
         const accessEntries = studentIds.map(studentId => ({
             course_id: courseId,
             student_id: studentId,
         }));
-        await CourseAccess.bulkCreate(accessEntries); // Ajouter les nouveaux accès
+        await CourseAccess.bulkCreate(accessEntries);
 
         res.status(200).send({ message: 'Accès mis à jour avec succès' });
     } catch (error) {
