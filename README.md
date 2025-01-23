@@ -9,6 +9,7 @@
 - npm install express-validator
 - npm install node-cron
 - pip install nodeenv
+- npm install cors
 
 
 

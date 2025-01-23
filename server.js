@@ -4,7 +4,7 @@ require('./scheduler');
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const cookieParser = require('cookie-parser'); // Importer cookie-parser
+const cookieParser = require('cookie-parser');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const professorRoutes = require('./routes/professorRoutes');
@@ -14,7 +14,7 @@ const app = express();
 
 // Middleware
 app.use(bodyParser.json());
-app.use(cors({ credentials: true, origin: 'http://localhost:3000' })); // Autoriser les cookies pour le frontend
+app.use(cors({ credentials: true, origin: 'http://localhost:8080' }));
 app.use(cookieParser());
 
 // Routes

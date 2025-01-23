@@ -1,7 +1,6 @@
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
 const transporter = require('../utils/email');
 
 exports.getProfile = (req, res) => {
@@ -106,7 +105,7 @@ exports.forgotPassword = async (req, res) => {
             subject: 'Réinitialisation de mot de passe',
             html: `<p>Bonjour ${user.username},</p>
                    <p>Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le lien ci-dessous pour réinitialiser :</p>
-                   <a href="${process.env.CLIENT_URL}/reset-password?token=${token}">Réinitialiser le mot de passe</a>
+                   <a href="${process.env.CLIENT_URL}/resetPassword?token=${token}">Réinitialiser le mot de passe</a>
                    <p>Ce lien expire dans 1 heure.</p>`,
         });
 
