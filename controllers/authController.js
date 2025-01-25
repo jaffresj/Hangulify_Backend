@@ -10,10 +10,19 @@ exports.register = async (req, res) => {
 
     try {
         const roleExists = await Role.findOne({ where: { role } });
-        if (role != "etudiant" && role != "professor" && !roleExists) return res.status(400).send({ error: 'Rôle invalide' });
+        if (role != "etudiant" && role != "professor" && !roleExists) {
+            return res.status(400).send({ error: 'Rôle invalide' });
+        }
 
         const userExists = await User.findOne({ where: { email } });
-        if (userExists) return res.status(400).send({ error: 'Email déjà utilisé' });
+        if (userExists) {
+            return res.status(400).send({ error: 'Email déjà utilisé' });
+        }
+
+        const usernameExists = await User.findOne({ where: { username } });
+        if (usernameExists) {
+            return res.status(400).send({ error: 'Nom d\'utilisateur déjà utilisé' });
+        }
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
@@ -118,7 +127,7 @@ exports.refreshToken = async (req, res) => {
     try {
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-        const newAccessToken = jwt.sign(
+        const newtoken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
             { expiresIn: '15m' }
@@ -137,7 +146,7 @@ exports.refreshToken = async (req, res) => {
             maxAge: 7 * 24 * 60 * 60 * 1000
         });
 
-        res.status(200).send({ accessToken: newAccessToken });
+        res.status(200).send({ token: newtoken });
     } catch (error) {
         console.error(error);
         res.status(403).send({ error: 'Refresh token invalide ou expiré' });
@@ -154,3 +163,12 @@ exports.logout = (req, res) => {
     res.status(200).send({ message: 'Déconnecté avec succès' });
 };
 
+
+exports.hasrefreshTokenVerif = async (req, res) => {
+    const { refreshToken } = req.cookies;
+    if (refreshToken) {
+      return res.status(200).send({ hasRefreshToken: true });
+    } else {
+      return res.status(200).send({ hasRefreshToken: false });
+    }
+};

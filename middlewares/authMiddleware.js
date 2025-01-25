@@ -1,15 +1,33 @@
 const jwt = require('jsonwebtoken');
 
 exports.verifyToken = (req, res, next) => {
-    const token = req.headers['authorization'];
-    if (!token) return res.status(403).send({ error: 'Token manquant' });
+    const authHeader = req.headers["authorization"];
+
+    if (!authHeader) {
+        return res.status(403).send({ error: "Token manquant" });
+    }
+
+    const tokenParts = authHeader.split(" ");
+    if (tokenParts.length !== 2 || tokenParts[0] !== "Bearer") {
+        return res.status(400).send({ error: "Format du token invalide. Utilisez 'Bearer <token>'" });
+    }
+
+    const token = tokenParts[1];
 
     try {
-        const decoded = jwt.verify(token.split(' ')[1], process.env.JWT_SECRET);
-        req.user = decoded; // Ajoute les informations décodées du JWT dans req.user
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        req.user = decoded;
+
         next();
     } catch (err) {
-        res.status(401).send({ error: 'Token invalide' });
+        if (err.name === "TokenExpiredError") {
+            return res.status(401).send({ error: "Token expiré" });
+        } else if (err.name === "JsonWebTokenError") {
+            return res.status(401).send({ error: "Token invalide" });
+        } else {
+            return res.status(500).send({ error: "Erreur interne du serveur" });
+        }
     }
 };
 
@@ -22,13 +40,13 @@ exports.refreshToken = async (req, res) => {
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
         // Générer un nouveau token d'accès
-        const newAccessToken = jwt.sign(
+        const newtoken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
             { expiresIn: '20d' }
         );
 
-        res.status(200).send({ accessToken: newAccessToken });
+        res.status(200).send({ token: newtoken });
     } catch (err) {
         res.status(403).send({ error: 'Token invalide ou expiré' });
     }

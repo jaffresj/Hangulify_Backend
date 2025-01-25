@@ -1,14 +1,8 @@
+const { Op } = require('sequelize');
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const transporter = require('../utils/email');
-
-exports.getProfile = (req, res) => {
-    res.status(200).send({
-        message: 'Bienvenue dans votre profil',
-        user: req.user, 
-    });
-};
 
 
 exports.updateUserInfo = async (req, res) => {
@@ -19,6 +13,11 @@ exports.updateUserInfo = async (req, res) => {
         const user = await User.findByPk(userId);
         if (!user) {
             return res.status(404).send({ error: 'Utilisateur non trouvé' });
+        }
+
+        const usernameExists = await User.findOne({ where: { username, id: { [Op.ne]: userId } } });
+        if (usernameExists) {
+            return res.status(400).send({ error: 'Nom d\'utilisateur déjà utilisé' });
         }
 
         user.username = username;
@@ -105,7 +104,7 @@ exports.forgotPassword = async (req, res) => {
             subject: 'Réinitialisation de mot de passe',
             html: `<p>Bonjour ${user.username},</p>
                    <p>Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le lien ci-dessous pour réinitialiser :</p>
-                   <a href="${process.env.CLIENT_URL}/resetPassword?token=${token}">Réinitialiser le mot de passe</a>
+                   <a href="${process.env.FRONTEND_URL}/resetPassword?token=${token}">Réinitialiser le mot de passe</a>
                    <p>Ce lien expire dans 1 heure.</p>`,
         });
 
@@ -148,3 +147,28 @@ exports.resetPassword = async (req, res) => {
         res.status(500).send({ error: 'Erreur lors de la réinitialisation du mot de passe' });
     }
 };
+
+
+exports.getUser = async (req, res) => {
+    try {
+      const user = req.user;
+  
+      if (!user) {
+        return res.status(401).json({ error: "Utilisateur non authentifié" });
+      }
+  
+      const userFromDb = await User.findByPk(user.id, {
+        attributes: ['id', 'username', 'email', 'role'],
+      });
+  
+      if (!userFromDb) {
+        return res.status(404).json({ error: "Utilisateur introuvable" });
+      }
+  
+      res.status(200).json(userFromDb);
+    } catch (error) {
+      console.error("Erreur lors de la récupération des informations utilisateur :", error);
+      res.status(500).json({ error: "Erreur interne du serveur" });
+    }
+  };
+  

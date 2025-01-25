@@ -17,6 +17,7 @@ const User = db.define('User', {
   username: {
     type: DataTypes.STRING(45),
     allowNull: false,
+    unique: true,
   },
   password: {
     type: DataTypes.STRING(255),
@@ -32,7 +33,7 @@ const User = db.define('User', {
   },
   verificationToken: {
     type: DataTypes.STRING,
-    allowNull: true, // Ce champ sera nul après vérification
+    allowNull: true,
   },
   created_at: {
     type: DataTypes.DATE,
@@ -41,6 +42,14 @@ const User = db.define('User', {
   updated_at: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,
+  },
+  password_reset_token: { 
+    type: DataTypes.STRING, 
+    allowNull: true 
+  },
+  token_expiry: { 
+    type: DataTypes.DATE, 
+    allowNull: true 
   },
 }, {
   tableName: 'users',
