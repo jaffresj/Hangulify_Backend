@@ -36,14 +36,12 @@ exports.refreshToken = async (req, res) => {
     if (!refreshToken) return res.status(403).send({ error: 'Token manquant' });
 
     try {
-        // Vérifiez la validité du refresh token
         const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
 
-        // Générer un nouveau token d'accès
         const newtoken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
-            { expiresIn: '20d' }
+            { expiresIn: process.env.JWT_EXPIRES_IN }
         );
 
         res.status(200).send({ token: newtoken });
@@ -55,7 +53,14 @@ exports.refreshToken = async (req, res) => {
 
 exports.verifyRole = (requiredRoles) => {
     return (req, res, next) => {
-        const token = req.headers['authorization']?.split(' ')[1];
+        const authHeader = req.headers["authorization"];
+        const tokenParts = authHeader.split(" ");
+        if (tokenParts.length !== 2 || tokenParts[0] !== "Bearer") {
+            return res.status(400).send({ error: "Format du token invalide. Utilisez 'Bearer <token>'" });
+        }
+
+        const token = tokenParts[1];
+
         if (!token) {
             return res.status(403).send({ error: 'Token manquant' });
         }

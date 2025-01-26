@@ -3,45 +3,75 @@ const CourseSection = require('../models/CourseSection');
 const CourseAccess = require('../models/CourseAccess');
 const User = require('../models/User');
 
+const fs = require("fs");
+const path = require("path");
+
 exports.createCourse = async (req, res) => {
-    const { title, description, is_public, sections } = req.body;
+    const { title, description, is_public } = req.body;
+    let sections = req.body.sections;
     const professor_id = req.user.id;
-
-    try {
-        const professor = await User.findByPk(professor_id, { attributes: ['username'] });
-        if (!professor) {
-            return res.status(404).send({ error: 'Professeur non trouvé' });
-        }
-
-        professor_username = professor.username;
-
-        const course = await Course.create({
-            title,
-            description,
-            professor_id,
-            professor_username,
-            is_public,
-        });
-
-        for (let i = 0; i < sections.length; i++) {
-            const section = sections[i];
-            await CourseSection.create({
-                course_id: course.id,
-                section_order: i + 1,
-                title: section.type === 'title' ? section.title : null,
-                content: section.type === 'text' ? section.content : null,
-                file_path: section.type === 'file' ? section.file_path : null,
-                file_type: section.type === 'file' ? section.file_type : null,
-                section_type: section.type,
-            });
-        }
-
-        res.status(201).send({ message: 'Cours créé avec succès', course });
-    } catch (error) {
-        console.error(error);
-        res.status(500).send({ error: 'Erreur lors de la création du cours' });
+  
+    if (typeof sections === "string") {
+      sections = JSON.parse(sections);
+    } else {
+      sections = sections.map((section) => Object.assign({}, section));
     }
-};
+  
+    const transaction = await Course.sequelize.transaction();
+    const uploadedFiles = [];
+    try {
+      const professor = await User.findByPk(professor_id, { attributes: ["username"] });
+      if (!professor) {
+        return res.status(404).send({ error: "Professeur non trouvé" });
+      }
+  
+      const course = await Course.create(
+        {
+          title,
+          description,
+          professor_id,
+          professor_username: professor.username,
+          is_public,
+        },
+        { transaction }
+      );
+  
+      if (sections && Array.isArray(sections)) {
+        for (let i = 0; i < sections.length; i++) {
+          const section = sections[i];
+          const file = req.files.find((f) => f.fieldname === `sections[${i}][file]`);
+          
+          if (file) {
+            uploadedFiles.push(file.path);
+          }
+  
+          await CourseSection.create(
+            {
+              course_id: course.id,
+              section_order: i + 1,
+              title: section.type === "title" ? section.title : null,
+              content: section.type === "text" ? section.content : null,
+              file_path: file ? `/uploads/${file.filename}` : null,
+              file_type: section.type === "file" ? file.mimetype : null,
+              section_type: section.type,
+            },
+            { transaction }
+          );
+        }
+      }
+  
+      await transaction.commit();
+  
+      res.status(201).send({ message: "Cours créé avec succès", course });
+    } catch (error) {
+      await transaction.rollback();
+      for (const filePath of uploadedFiles) {
+        fs.unlinkSync(filePath);
+      }
+      console.error("Erreur lors de la création du cours :", error);
+      res.status(500).send({ error: "Erreur lors de la création du cours" });
+    }
+  };  
 
 
 exports.getCourse = async (req, res) => {
@@ -77,53 +107,91 @@ exports.getCourse = async (req, res) => {
 
         res.status(200).send({ course, sections });
     } catch (error) {
-        console.error(error);
+        console.error('Erreur lors de la récupération du cours :', error);
         res.status(500).send({ error: 'Erreur lors de la récupération du cours' });
     }
 };
 
 
-
 exports.updateCourse = async (req, res) => {
-    const courseId = req.params.id;
-    const { title, description, is_public, sections } = req.body;
-    const professorId = req.user.id;
+  const courseId = req.params.id;
+  const { title, description, is_public } = req.body;
+  let sections = req.body.sections;
 
-    try {
-        // Vérifiez si le cours existe et appartient au professeur
-        const course = await Course.findOne({ where: { id: courseId, professor_id: professorId } });
-        if (!course) {
-            return res.status(404).send({ error: 'Cours non trouvé ou vous n\'êtes pas autorisé à le modifier' });
-        }
+  if (typeof sections === "string") {
+    sections = JSON.parse(sections);
+  }
 
-        // Mettez à jour les informations générales du cours
-        course.title = title;
-        course.description = description;
-        course.is_public = is_public;
-        await course.save();
+  const transaction = await Course.sequelize.transaction();
+  const uploadedFiles = [];
+  const filesToDelete = [];
 
-        // Supprimez les anciennes sections
-        await CourseSection.destroy({ where: { course_id: courseId } });
+  try {
+    const course = await Course.findOne({
+      where: { id: courseId, professor_id: req.user.id },
+      include: [{ model: CourseSection, as: "sections" }],
+    });
 
-        // Ajoutez les nouvelles sections
-        for (let i = 0; i < sections.length; i++) {
-            const section = sections[i];
-            await CourseSection.create({
-                course_id: course.id,
-                section_order: i + 1,
-                title: section.type === 'title' ? section.title : null,
-                content: section.type === 'text' ? section.content : null,
-                file_path: section.type === 'file' ? section.file_path : null,
-                file_type: section.type === 'file' ? section.file_type : null,
-                section_type: section.type,
-            });
-        }
-
-        res.status(200).send({ message: 'Cours mis à jour avec succès', course });
-    } catch (error) {
-        console.error(error);
-        res.status(500).send({ error: 'Erreur lors de la mise à jour du cours' });
+    if (!course) {
+      return res.status(404).send({ error: "Cours non trouvé ou accès non autorisé" });
     }
+
+    course.title = title;
+    course.description = description;
+    course.is_public = is_public;
+    await course.save({ transaction });
+
+    for (const section of course.sections) {
+      const updatedSection = sections.find((s) => s.id === section.id);
+
+      if (updatedSection && updatedSection.type === "file" && section.file_path) {
+        filesToDelete.push(path.join(__dirname, "../uploads", section.file_path));
+      }
+    }
+
+    await CourseSection.destroy({ where: { course_id: courseId }, transaction });
+
+    for (let i = 0; i < sections.length; i++) {
+      const section = sections[i];
+      const file = req.files.find((f) => f.fieldname === `sections[${i}][file]`);
+
+      if (file) {
+        uploadedFiles.push(file.path);
+      }
+
+      await CourseSection.create(
+        {
+          course_id: course.id,
+          section_order: i + 1,
+          title: section.type === "title" ? section.title : null,
+          content: section.type === "text" ? section.content : null,
+          file_path: file ? `/uploads/${file.filename}` : null,
+          file_type: section.type === "file" ? file.mimetype : null,
+          section_type: section.type,
+        },
+        { transaction }
+      );
+    }
+
+    await transaction.commit();
+
+    filesToDelete.forEach((filePath) => {
+      fs.unlink(filePath, (err) => {
+        if (err) console.error("Erreur lors de la suppression du fichier :", filePath, err);
+      });
+    });
+
+    res.status(200).send({ message: "Cours mis à jour avec succès" });
+  } catch (error) {
+    await transaction.rollback();
+
+    uploadedFiles.forEach((filePath) => {
+      fs.unlinkSync(filePath);
+    });
+
+    console.error("Erreur lors de la mise à jour du cours :", error);
+    res.status(500).send({ error: "Erreur lors de la mise à jour du cours" });
+  }
 };
 
 
@@ -132,16 +200,13 @@ exports.deleteCourse = async (req, res) => {
     const professorId = req.user.id;
 
     try {
-        // Vérifiez si le cours existe et appartient au professor
         const course = await Course.findOne({ where: { id: courseId, professor_id: professorId } });
         if (!course) {
             return res.status(404).send({ error: 'Cours non trouvé ou vous n\'êtes pas autorisé à le supprimer' });
         }
 
-        // Supprimez les accès associés
         await CourseAccess.destroy({ where: { course_id: courseId } });
 
-        // Supprimez le cours (les sections sont supprimées automatiquement grâce à la clé étrangère)
         await course.destroy();
 
         res.status(200).send({ message: 'Cours supprimé avec succès' });

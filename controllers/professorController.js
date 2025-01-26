@@ -2,6 +2,8 @@ const professorStudent = require('../models/ProfessorStudent');
 const User = require('../models/User');
 const transporter = require('../utils/email');
 const CourseAccess = require('../models/CourseAccess');
+const Course = require('../models/Course');
+const CourseSection = require('../models/CourseSection');
 
 exports.getStudents = async (req, res) => {
     const professorId = req.user.id;
@@ -71,3 +73,38 @@ exports.setCourseAccess = async (req, res) => {
         res.status(500).send({ error: 'Erreur lors de la mise à jour des accès' });
     }
 };
+
+
+exports.getCoursesByProfessor = async (req, res) => {
+    const professorId = req.user.id;
+  
+    try {
+      const courses = await Course.findAll({
+        where: { professor_id: professorId },
+        attributes: ["id", "title", "description", "is_public", "createdAt"],
+        include: [
+          {
+            model: CourseSection,
+            as: "sections",
+            attributes: [
+              "id",
+              "section_type",
+              "title",
+              "content",
+              [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
+              "file_type",
+              "section_order",
+            ],
+            order: [["section_order", "ASC"]],
+          },
+        ],
+        order: [["createdAt", "DESC"]],
+      });
+  
+      res.status(200).send(courses);
+    } catch (error) {
+      console.error("Erreur lors de la récupération des cours et sections :", error);
+      res.status(500).send({ error: "Erreur lors de la récupération des cours" });
+    }
+  };
+  

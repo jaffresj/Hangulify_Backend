@@ -8,9 +8,17 @@ const ExerciseQuestion = db.define('ExerciseQuestion', {
     question_text: { type: DataTypes.TEXT, allowNull: false },
     options: { type: DataTypes.JSON, allowNull: true },
     correct_answers: { type: DataTypes.JSON, allowNull: false },
+    created_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
+    updated_at: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+    },
 }, {
     tableName: 'exercise_questions',
-    timestamps: true,
+    timestamps: false,
 });
 
 ExerciseQuestion.belongsTo(Exercise, { foreignKey: 'exercise_id' });

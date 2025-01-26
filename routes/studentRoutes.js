@@ -1,5 +1,7 @@
 const express = require('express');
 const router = express.Router();
+const { verifyToken } = require('../middlewares/authMiddleware');
+const { verifyRole } = require('../middlewares/authMiddleware');
 
 const {
     getStudentHomeworks,
@@ -10,12 +12,11 @@ const {
 const { getCourse } = require('../controllers/courseController');
 const verifyHomeworkAccess = require('../middlewares/verifyHomeworkAccess');
 
+router.get('/courses', verifyToken, verifyRole(['etudiant']), getCourse);
 
-router.get('/courses', getCourse);
-
-router.get('/homeworks', getStudentHomeworks);
-router.post('/homeworks/:homework_id/submit', verifyHomeworkAccess, submitHomework);
-router.post('/homeworks/:homework_id/submit-interactive', verifyHomeworkAccess, submitInteractiveHomework);
-router.get('/homeworks/:homework_id/auto-evaluate', verifyHomeworkAccess, autoEvaluateHomework);
+router.get('/homeworks', verifyToken, verifyRole(['etudiant']), getStudentHomeworks);
+router.post('/homeworks/:homework_id/submit', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, submitHomework);
+router.post('/homeworks/:homework_id/submit-interactive', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, submitInteractiveHomework);
+router.get('/homeworks/:homework_id/auto-evaluate', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, autoEvaluateHomework);
 
 module.exports = router;

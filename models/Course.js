@@ -1,6 +1,7 @@
 const { DataTypes } = require('sequelize');
 const db = require('../config/db');
 const User = require('./User');
+const CourseSection = require('./CourseSection');
 
 const Course = db.define('Course', {
     title: { type: DataTypes.STRING, allowNull: false },
@@ -8,20 +9,13 @@ const Course = db.define('Course', {
     professor_id: { type: DataTypes.INTEGER, allowNull: false },
     professor_username: { type: DataTypes.STRING, allowNull: false },
     is_public: { type: DataTypes.BOOLEAN, defaultValue: false },
-    created_at: {
-      type: DataTypes.DATE,
-      defaultValue: DataTypes.NOW,
-    },
-    updated_at: {
-      type: DataTypes.DATE,
-      defaultValue: DataTypes.NOW,
-    },
 }, {
     tableName: 'courses',
-    timestamps: false,
+    timestamps: true, 
 });
 
 Course.belongsTo(User, { foreignKey: 'professor_id', as: 'professor' });
-
+Course.hasMany(CourseSection, { foreignKey: 'course_id', as: 'sections' });
+CourseSection.belongsTo(Course, { foreignKey: 'course_id', as: 'course' })
 
 module.exports = Course;
