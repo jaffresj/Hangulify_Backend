@@ -130,7 +130,7 @@ exports.refreshToken = async (req, res) => {
         const newtoken = jwt.sign(
             { id: decoded.id, email: decoded.email, role: decoded.role },
             process.env.JWT_SECRET,
-            { expiresIn: '15m' }
+            { expiresIn: process.env.JWT_EXPIRES_IN }
         );
 
         const newRefreshToken = jwt.sign(

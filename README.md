@@ -10,7 +10,6 @@
 - npm install node-cron
 - npm install multer
 - pip install nodeenv
-- npm install cors
 
 
 

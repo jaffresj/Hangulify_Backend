@@ -101,10 +101,13 @@ exports.getCoursesByProfessor = async (req, res) => {
         order: [["createdAt", "DESC"]],
       });
   
-      res.status(200).send(courses);
+      res.status(200).send(courses.map((course) => ({
+        id: course.id,
+        ...course.toJSON(),
+      })));
     } catch (error) {
       console.error("Erreur lors de la récupération des cours et sections :", error);
       res.status(500).send({ error: "Erreur lors de la récupération des cours" });
     }
-  };
+  };  
   
