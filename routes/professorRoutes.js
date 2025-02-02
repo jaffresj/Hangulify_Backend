@@ -24,7 +24,7 @@ const {
 const {
     getStudents,
     inviteStudent,
-    setCourseAccess,
+    updateStudentsList,
     getCoursesByProfessor,
 } = require('../controllers/professorController');
 const verifyHomeworkAccess = require('../middlewares/verifyHomeworkAccess');
@@ -46,6 +46,6 @@ router.get('/homeworks/:homework_id/students/:student_id/history', verifyToken, 
 
 router.get('/students', verifyToken, verifyRole(['professeur']), getStudents);
 router.post('/students/invite', verifyToken, verifyRole(['professeur']), inviteStudent);
-router.post('/courses/:id/access', verifyToken, verifyRole(['professeur']), setCourseAccess);
+router.put('/students', verifyToken, verifyRole(['professeur']), updateStudentsList);
 
 module.exports = router;

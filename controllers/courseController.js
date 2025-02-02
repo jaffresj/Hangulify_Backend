@@ -1,11 +1,11 @@
+const professorStudent = require('../models/ProfessorStudent');
 const Course = require('../models/Course');
 const CourseSection = require('../models/CourseSection');
-const CourseAccess = require('../models/CourseAccess');
 const User = require('../models/User');
 
 const fs = require("fs");
 const path = require("path");
-const { type } = require('os');
+const { Op, Sequelize } = require('sequelize');
 
 exports.createCourse = async (req, res) => {
   const { title, description, is_public } = req.body;
@@ -26,7 +26,6 @@ exports.createCourse = async (req, res) => {
       return res.status(404).send({ error: "Professeur non trouvé" });
     }
 
-    // Créer le cours et obtenir son ID
     const course = await Course.create(
       { title, description, professor_id, professor_username: professor.username, is_public },
       { transaction }
@@ -50,7 +49,7 @@ exports.createCourse = async (req, res) => {
 
         await CourseSection.create(
           {
-            course_id: course.id,
+            id: course.id,
             section_order: i + 1,
             title: section.type === "title" ? section.title : null,
             content: section.type === "text" ? section.content : null,
@@ -79,41 +78,136 @@ exports.createCourse = async (req, res) => {
 
 
 exports.getCourse = async (req, res) => {
-    const courseId = req.params.id;
-    const userId = req.user.id;
-    const userRole = req.user.role;
+  const courseId = req.params.id;
+  const userId = req.user.id;
+  const userRole = req.user.role;
 
-    try {
-        const course = await Course.findByPk(courseId, {
-            include: [{ model: User, attributes: ['username'], as: 'professor' }],
-        });
+  try {
+    const course = await Course.findByPk(courseId, {
+      include: [
+        { model: User, attributes: ['username'], as: 'professor' },
+        { model: CourseSection, as: 'sections', order: [['section_order', 'ASC']] }
+      ],
+    });
 
-        if (!course) {
-            return res.status(404).send({ error: 'Cours non trouvé' });
-        }
-
-        if (!course.is_public) {
-            const isProfessor = course.professor_id === userId;
-            const isAdmin = userRole === 'admin' || userRole === 'superAdmin';
-
-            if (!isProfessor && !isAdmin) {
-                const access = await CourseAccess.findOne({ where: { course_id: courseId, student_id: userId } });
-                if (!access) {
-                    return res.status(403).send({ error: 'Accès interdit : vous n\'êtes pas autorisé à accéder à ce cours privé' });
-                }
-            }
-        }
-
-        const sections = await CourseSection.findAll({
-            where: { course_id: courseId },
-            order: [['section_order', 'ASC']],
-        });
-
-        res.status(200).send({ course, sections });
-    } catch (error) {
-        console.error('Erreur lors de la récupération du cours :', error);
-        res.status(500).send({ error: 'Erreur lors de la récupération du cours' });
+    if (!course) {
+      return res.status(404).send({ error: 'Cours non trouvé' });
     }
+
+    let hasAccess = false;
+
+    if (userRole === 'admin' || userRole === 'superAdmin') {
+      hasAccess = true;
+    } else if (course.is_public) {
+      hasAccess = true;
+    } else {
+      const isProfessor = course.professor_id === userId;
+      const isStudent = await professorStudent.findOne({ where: { professor_id: course.professor_id, student_id: userId } });
+
+      if (isProfessor || isStudent) {
+        hasAccess = true;
+      }
+    }
+
+    if (!hasAccess) {
+      return res.status(403).send({ error: 'Accès interdit : Vous ne pouvez pas accéder à ce cours.' });
+    }
+
+    const sections = await CourseSection.findAll({
+      where: { course_id: courseId },
+      order: [['section_order', 'ASC']],
+      attributes: [
+        "id",
+        "section_type",
+        "title",
+        "content",
+        [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
+        "file_type",
+        "section_order",
+      ]
+    });
+
+    res.status(200).send({
+      course: {
+        id: course.id,
+        title: course.title,
+        description: course.description,
+        is_public: course.is_public,
+        professor: course.professor,
+        sections: sections.map(section => ({
+          id: section.id,
+          section_order: section.section_order,
+          title: section.title,
+          content: section.content,
+          file_path: section.file_path,
+          file_type: section.file_type,
+          section_type: section.section_type
+        }))
+      }
+    });
+
+  } catch (error) {
+    console.error("Erreur lors de la récupération du cours :", error);
+    res.status(500).send({ error: "Erreur lors de la récupération du cours" });
+  }
+};
+
+
+exports.getCoursesList = async (req, res) => {
+  const userId = req.user.id;
+  const userRole = req.user.role;
+  const { search } = req.query;
+
+  try {
+    let whereCondition = {
+      [Op.or]: [
+        { is_public: true },
+        { professor_id: userId },
+        {
+          professor_id: { 
+            [Op.in]: Sequelize.literal(`(SELECT professor_id FROM professor_students WHERE student_id = ${userId})`)
+          }
+        }
+      ]
+    };
+
+    if (userRole === 'admin' || userRole === 'superAdmin') {
+      whereCondition = {};
+    }
+
+    if (search) {
+      whereCondition = {
+        ...whereCondition,
+        [Op.and]: [
+          {
+            [Op.or]: [
+              { title: { [Op.like]: `%${search}%` } },
+              { '$professor.username$': { [Op.like]: `%${search}%` } }
+            ]
+          }
+        ]
+      };
+    }
+
+    const courses = await Course.findAll({
+      where: whereCondition,
+      include: [{ model: User, attributes: ['username'], as: 'professor' }],
+      order: [["createdAt", "DESC"]]
+    });
+
+    res.status(200).send({
+      courses: courses.map(course => ({
+        id: course.id,
+        title: course.title,
+        description: course.description,
+        is_public: course.is_public,
+        professor: course.professor
+      }))
+    });
+  } catch (error) {
+    console.error('Erreur lors de la récupération de la liste des cours :', error);
+    res.status(500).send({ error: 'Erreur lors de la récupération de la liste des cours' });
+  }
 };
 
 
@@ -216,7 +310,7 @@ exports.updateCourse = async (req, res) => {
   
           await CourseSection.create(
             {
-              course_id: course.id,
+              id: course.id,
               section_order: i + 1,
               title: section.type === "title" ? section.title : null,
               content: section.type === "text" ? section.content : null,
@@ -281,8 +375,7 @@ exports.deleteCourse = async (req, res) => {
       });
     });
 
-    await CourseAccess.destroy({ where: { course_id: courseId } });
-    await CourseSection.destroy({ where: { course_id: courseId } });
+    await CourseSection.destroy({ where: { id: courseId } });
     await course.destroy();
 
     if (fs.existsSync(courseFolder)) {
