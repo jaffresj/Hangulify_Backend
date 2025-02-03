@@ -9,6 +9,7 @@ const {
     createExercise,
     updateExercise,
     deleteExercise,
+    getExercisesByProfessor,
 } = require('../controllers/exerciseController');
 const {
     createCourse,
@@ -33,6 +34,7 @@ router.get('/exercises', verifyToken, verifyRole(['professeur']), getExercises);
 router.post('/exercises', verifyToken, verifyRole(['professeur']), createExercise);
 router.put('/exercises/:id', verifyToken, verifyRole(['professeur']), updateExercise);
 router.delete('/exercises/:id', verifyToken, verifyRole(['professeur']), deleteExercise);
+router.get('/:professorId/exercises', verifyToken, verifyRole(['professeur']), getExercisesByProfessor);
 
 router.post('/courses', verifyToken, verifyRole(['professeur']), upload.any(), createCourse);
 router.put('/courses/:id', verifyToken, verifyRole(['professeur']), upload.any(), updateCourse);

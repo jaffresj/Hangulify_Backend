@@ -1,8 +1,8 @@
 const { DataTypes } = require('sequelize');
 const db = require('../config/db');
 const Role = require('./Role');
+const { encrypt, decrypt } = require('../utils/cryptoUtils');
 
-// Définir le modèle `User`
 const User = db.define('User', {
   id: {
     type: DataTypes.INTEGER,
@@ -13,6 +13,13 @@ const User = db.define('User', {
     type: DataTypes.STRING(255),
     allowNull: false,
     unique: true,
+    set(value) {
+      this.setDataValue('email', encrypt(value));
+    },
+    get() {
+      const encryptedEmail = this.getDataValue('email');
+      return encryptedEmail ? decrypt(encryptedEmail) : null;
+    },
   },
   username: {
     type: DataTypes.STRING(45),
@@ -56,7 +63,6 @@ const User = db.define('User', {
   timestamps: false, 
 });
 
-// Ajouter la relation avec Role
 User.belongsTo(Role, { foreignKey: 'role', targetKey: 'role' });
 
 module.exports = User;

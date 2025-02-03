@@ -22,18 +22,18 @@ if (!fs.existsSync(uploadDir)) {
 
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
-// Middleware
 app.use(bodyParser.json());
 app.use(cors({ credentials: true, origin: 'http://localhost:8080' }));
 app.use(cookieParser());
 
-// Routes
 app.use('/auth', authRoutes);
 app.use('/user', userRoutes);
 app.use('/professor', professorRoutes);
 app.use('/student', studentRoutes);
+app.get('/', (req, res) => {
+    res.send('Hello World!');
+});
 
-// Server launch
 const PORT = 3000;
 app.listen(PORT, () => {
     console.log(`Serveur démarré sur http://localhost:${PORT}`);
