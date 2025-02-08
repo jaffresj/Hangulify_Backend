@@ -15,13 +15,14 @@ exports.createExercise = async (req, res) => {
             is_public,
         });
 
-        for (const question of questions) {
+        for (const [i, question] of questions.entries()) {
             await ExerciseQuestion.create({
                 exercise_id: exercise.id,
                 question_type: question.type,
                 question_text: question.text,
                 options: question.type === 'multiple_choice' ? JSON.stringify(question.options) : null,
                 correct_answers: JSON.stringify(question.correct_answers),
+                question_order: question.order || (i + 1),
             });
         }
 
@@ -45,7 +46,10 @@ exports.getExercises = async (req, res) => {
         const exercises = await Exercise.findAll({
             where: whereCondition,
             include: [{ model: ExerciseQuestion }],
-            order: [['createdAt', 'DESC']]
+            order: [
+              ['createdAt', 'DESC'],
+              [ExerciseQuestion, 'question_order', 'ASC']
+            ]
         });
 
         res.status(200).send({ exercises });
@@ -73,13 +77,14 @@ exports.updateExercise = async (req, res) => {
         await exercise.save();
 
         await ExerciseQuestion.destroy({ where: { exercise_id: exerciseId } });
-        for (const question of questions) {
+        for (const [i, question] of questions.entries()) {
             await ExerciseQuestion.create({
                 exercise_id: exerciseId,
                 question_type: question.type,
                 question_text: question.text,
                 options: question.type === 'multiple_choice' ? JSON.stringify(question.options) : null,
                 correct_answers: JSON.stringify(question.correct_answers),
+                question_order: question.order || (i + 1),
             });
         }
 
@@ -102,8 +107,11 @@ exports.getExercisesByProfessor = async (req, res) => {
         const exercises = await Exercise.findAll({
             where: { professor_id: professorId },
             include: [{ model: ExerciseQuestion }],
-            order: [['created_at', 'DESC']]
-        });
+            order: [
+              ['created_at', 'DESC'],
+              [ExerciseQuestion, 'question_order', 'ASC']
+            ]
+          });
 
         res.status(200).send({ exercises });
     } catch (error) {
@@ -111,7 +119,6 @@ exports.getExercisesByProfessor = async (req, res) => {
         res.status(500).send({ error: "Erreur lors de la récupération des exercices" });
     }
 };
-
 
 exports.deleteExercise = async (req, res) => {
     const exerciseId = req.params.id;

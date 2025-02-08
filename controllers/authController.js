@@ -4,6 +4,7 @@ const transporter = require('../utils/email');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const Role = require('../models/Role');
+const { encrypt } = require('../utils/cryptoUtils');
 
 exports.register = async (req, res) => {
     const { email, password, username, role } = req.body;
@@ -13,6 +14,8 @@ exports.register = async (req, res) => {
         if (role != "etudiant" && role != "professor" && !roleExists) {
             return res.status(400).send({ error: 'Rôle invalide' });
         }
+
+        const encryptEmail = encrypt(email);
 
         const userExists = await User.findOne({ where: { email } });
         if (userExists) {
@@ -29,7 +32,7 @@ exports.register = async (req, res) => {
         const verificationToken = uuidv4();
 
         const newUser = await User.create({
-            email,
+            email: encryptEmail,
             password: hashedPassword,
             username,
             role,
@@ -61,7 +64,8 @@ exports.login = async (req, res) => {
     const { email, password } = req.body;
 
     try {
-        const user = await User.findOne({ where: { email } });
+        const encryptedEmail = encrypt(email);
+        const user = await User.findOne({ where: { email: encryptedEmail } });
         if (!user) return res.status(400).send({ error: 'Utilisateur non trouvé' });
 
         if (!user.isVerified) {

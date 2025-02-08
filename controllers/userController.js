@@ -3,6 +3,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const transporter = require('../utils/email');
+const { encrypt, decrypt } = require('../utils/cryptoUtils');
 
 
 exports.updateUserInfo = async (req, res) => {
@@ -87,7 +88,9 @@ exports.forgotPassword = async (req, res) => {
     const { email } = req.body;
 
     try {
-        const user = await User.findOne({ where: { email } });
+        const encryptedEmail = encrypt(email);
+
+        const user = await User.findOne({ where: { email: encryptedEmail } });
         if (!user) {
             return res.status(404).send({ error: 'Aucun utilisateur trouvé avec cet email' });
         }
@@ -164,7 +167,9 @@ exports.getUser = async (req, res) => {
       if (!userFromDb) {
         return res.status(404).json({ error: "Utilisateur introuvable" });
       }
-  
+
+      userFromDb.email = decrypt(userFromDb.email);
+
       res.status(200).json(userFromDb);
     } catch (error) {
       console.error("Erreur lors de la récupération des informations utilisateur :", error);

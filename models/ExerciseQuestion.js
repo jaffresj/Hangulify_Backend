@@ -4,10 +4,15 @@ const Exercise = require('./Exercise');
 
 const ExerciseQuestion = db.define('ExerciseQuestion', {
     exercise_id: { type: DataTypes.INTEGER, allowNull: false },
-    question_type: { type: DataTypes.ENUM('multiple_choice', 'fill_in_blank'), allowNull: false },
+    question_type: { type: DataTypes.STRING, allowNull: false },
     question_text: { type: DataTypes.TEXT, allowNull: false },
     options: { type: DataTypes.JSON, allowNull: true },
     correct_answers: { type: DataTypes.JSON, allowNull: false },
+    question_order: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+      defaultValue: 0,
+    },
     created_at: {
       type: DataTypes.DATE,
       defaultValue: DataTypes.NOW,
