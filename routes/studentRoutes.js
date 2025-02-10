@@ -10,6 +10,7 @@ const {
     autoEvaluateHomework,
 } = require('../controllers/homeworkController');
 const { getCourse } = require('../controllers/courseController');
+const { getExerciseById } = require('../controllers/exerciseController');
 const verifyHomeworkAccess = require('../middlewares/verifyHomeworkAccess');
 
 router.get('/courses', verifyToken, verifyRole(['etudiant']), getCourse);
@@ -18,5 +19,7 @@ router.get('/homeworks', verifyToken, verifyRole(['etudiant']), getStudentHomewo
 router.post('/homeworks/:homework_id/submit', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, submitHomework);
 router.post('/homeworks/:homework_id/submit-interactive', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, submitInteractiveHomework);
 router.get('/homeworks/:homework_id/auto-evaluate', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, autoEvaluateHomework);
+
+router.get('/exercises/:id', verifyToken, getExerciseById);
 
 module.exports = router;

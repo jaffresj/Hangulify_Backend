@@ -1,7 +1,5 @@
 const Exercise = require('../models/Exercise');
 const ExerciseQuestion = require('../models/ExerciseQuestion');
-const User = require('../models/User');
-const { Op } = require('sequelize');
 
 exports.createExercise = async (req, res) => {
     const { title, description, is_public, questions } = req.body;
@@ -140,3 +138,25 @@ exports.deleteExercise = async (req, res) => {
         res.status(500).send({ error: "Erreur lors de la suppression de l'exercice" });
     }
 };
+
+exports.getExerciseById = async (req, res) => {
+    const exerciseId = req.params.id;
+    try {
+      const exercise = await Exercise.findOne({
+        where: { id: exerciseId },
+        include: [{ model: ExerciseQuestion }],
+        order: [
+          ['created_at', 'DESC'],
+          [ExerciseQuestion, 'question_order', 'ASC']
+        ]
+      });
+      if (!exercise) {
+        return res.status(404).send({ error: 'Exercice non trouvé' });
+      }
+      res.status(200).send({ exercise });
+    } catch (error) {
+      console.error("Erreur lors de la récupération de l'exercice :", error);
+      res.status(500).send({ error: "Erreur lors de la récupération de l'exercice" });
+    }
+  };
+  
