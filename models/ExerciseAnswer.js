@@ -1,5 +1,8 @@
 const { DataTypes } = require('sequelize');
 const db = require('../config/db');
+const Homework = require('./Homework');
+const User = require('./User');
+const ExerciseQuestion = require('./ExerciseQuestion');
 
 const ExerciseAnswer = db.define('ExerciseAnswer', {
     homework_id: { type: DataTypes.INTEGER, allowNull: false },
@@ -8,7 +11,7 @@ const ExerciseAnswer = db.define('ExerciseAnswer', {
     answer: { type: DataTypes.JSON, allowNull: false },
 }, {
     tableName: 'exercise_answers',
-    timestamps: true,
+    timestamps: false,
 });
 
 ExerciseAnswer.belongsTo(Homework, { foreignKey: 'homework_id' });

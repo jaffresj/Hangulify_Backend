@@ -26,7 +26,7 @@ const ExerciseQuestion = db.define('ExerciseQuestion', {
     timestamps: false,
 });
 
-ExerciseQuestion.belongsTo(Exercise, { foreignKey: 'exercise_id' });
-Exercise.hasMany(ExerciseQuestion, { foreignKey: 'exercise_id' });
+Exercise.hasMany(ExerciseQuestion, { foreignKey: 'exercise_id', as: 'ExerciseQuestions' });
+ExerciseQuestion.belongsTo(Exercise, { foreignKey: 'exercise_id', as: 'exercise' });
 
 module.exports = ExerciseQuestion;

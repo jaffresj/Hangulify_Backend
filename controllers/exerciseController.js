@@ -43,10 +43,10 @@ exports.getExercises = async (req, res) => {
         
         const exercises = await Exercise.findAll({
             where: whereCondition,
-            include: [{ model: ExerciseQuestion }],
+            include: [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }],
             order: [
-              ['createdAt', 'DESC'],
-              [ExerciseQuestion, 'question_order', 'ASC']
+              ['created_at', 'DESC'],
+              [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }, 'question_order', 'ASC']
             ]
         });
 
@@ -104,10 +104,10 @@ exports.getExercisesByProfessor = async (req, res) => {
 
         const exercises = await Exercise.findAll({
             where: { professor_id: professorId },
-            include: [{ model: ExerciseQuestion }],
+            include: [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }],
             order: [
               ['created_at', 'DESC'],
-              [ExerciseQuestion, 'question_order', 'ASC']
+              [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }, 'question_order', 'ASC']
             ]
           });
 
@@ -144,10 +144,10 @@ exports.getExerciseById = async (req, res) => {
     try {
       const exercise = await Exercise.findOne({
         where: { id: exerciseId },
-        include: [{ model: ExerciseQuestion }],
+        include: [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }],
         order: [
           ['created_at', 'DESC'],
-          [ExerciseQuestion, 'question_order', 'ASC']
+          [{ model: ExerciseQuestion, as: 'ExerciseQuestions' }, 'question_order', 'ASC']
         ]
       });
       if (!exercise) {

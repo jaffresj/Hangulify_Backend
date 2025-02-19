@@ -41,7 +41,7 @@ router.put('/courses/:id', verifyToken, verifyRole(['professeur']), upload.any()
 router.delete('/courses/:id', verifyToken, verifyRole(['professeur']), deleteCourse);
 router.get('/courses', verifyToken, verifyRole(['professeur']), getCoursesByProfessor);
 
-router.post('/homeworks', verifyToken, verifyRole(['professeur']), assignHomework);
+router.post('/homeworks', verifyToken, verifyRole(['professeur']), upload.any(), assignHomework);
 router.get('/homeworks', verifyToken, verifyRole(['professeur']), getAssignedHomeworks);
 router.post('/homeworks/:id/comments', verifyToken, verifyRole(['professeur']), verifyHomeworkAccess, addCommentToSubmission);
 router.get('/homeworks/:homework_id/students/:student_id/history', verifyToken, verifyRole(['professeur']), verifyHomeworkAccess, getSubmissionHistory);
