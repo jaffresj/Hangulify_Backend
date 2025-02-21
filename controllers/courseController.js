@@ -80,8 +80,8 @@ exports.createCourse = async (req, res) => {
 
 exports.getCourse = async (req, res) => {
   const courseId = req.params.id;
-  const userId = req.user.id;
-  const userRole = req.user.role;
+  const userId = req.user ? req.user.id : null;
+  const userRole = req.user ? req.user.role : null;
 
   try {
     const course = await Course.findByPk(courseId, {
@@ -97,7 +97,9 @@ exports.getCourse = async (req, res) => {
 
     let hasAccess = false;
 
-    if (userRole === 'admin' || userRole === 'superAdmin') {
+    if (course.is_public) {
+      hasAccess = true;
+    } else if (userRole === 'admin' || userRole === 'superAdmin') {
       hasAccess = true;
     } else if (course.is_public) {
       hasAccess = true;
@@ -157,25 +159,27 @@ exports.getCourse = async (req, res) => {
 
 
 exports.getCoursesList = async (req, res) => {
-  const userId = req.user.id;
-  const userRole = req.user.role;
   const { search } = req.query;
 
   try {
-    let whereCondition = {
-      [Op.or]: [
-        { is_public: true },
-        { professor_id: userId },
-        {
-          professor_id: { 
-            [Op.in]: Sequelize.literal(`(SELECT professor_id FROM professor_students WHERE student_id = ${userId})`)
+    if (!req.user) {
+      whereCondition = { is_public: true };
+    } else {
+      let whereCondition = {
+        [Op.or]: [
+          { is_public: true },
+          { professor_id: userId },
+          {
+            professor_id: { 
+              [Op.in]: Sequelize.literal(`(SELECT professor_id FROM professor_students WHERE student_id = ${userId})`)
+            }
           }
-        }
-      ]
-    };
+        ]
+      };
 
-    if (userRole === 'admin' || userRole === 'superAdmin') {
-      whereCondition = {};
+      if (userRole === 'admin' || userRole === 'superAdmin') {
+        whereCondition = {};
+      }
     }
 
     if (search) {

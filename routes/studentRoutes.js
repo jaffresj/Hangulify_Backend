@@ -22,6 +22,6 @@ router.post('/homeworks/:homework_id/submit', verifyToken, verifyRole(['etudiant
 router.post('/homeworks/:homework_id/submit-interactive', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, submitInteractiveHomework);
 router.get('/homeworks/:homework_id/auto-evaluate', verifyToken, verifyRole(['etudiant']), verifyHomeworkAccess, autoEvaluateHomework);
 
-router.get('/exercises/:id', verifyToken, getExerciseById);
+router.get('/exercises/:id', getExerciseById);
 
 module.exports = router;
