@@ -29,15 +29,14 @@ app.use((req, res, next) => {
     next();
 });
 
-app.use((err, req, res, next) => {
-    logger.error(`Erreur : ${err.message}`);
-    res.status(500).send('Erreur serveur');
-});
-
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use(bodyParser.json());
-app.use(cors({ credentials: true, origin: 'http://localhost:8080' }));
+const corsOptions = {
+    origin: process.env.NODE_ENV === 'production' ? 'https://hangulify.fr' : 'http://localhost:8080',
+    credentials: true,
+};
+app.use(cors(corsOptions));
 app.use(cookieParser());
 
 app.use('/auth', authRoutes);
@@ -49,7 +48,12 @@ app.get('/', (req, res) => {
     res.send("AVERTISSEMENT : Cet accès est réservé exclusivement aux utilisateurs autorisés. Toute tentative d'accès non autorisée ou utilisation abusive de cette API constitue une violation des droits applicables et pourra faire l'objet de poursuites judiciaires conformément aux lois en vigueur.");
 });
 
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Serveur démarré sur http://localhost:${PORT}`);
+});
+
+app.use((err, req, res, next) => {
+    logger.error(`Erreur : ${err.message}`);
+    res.status(500).send('Erreur serveur');
 });
