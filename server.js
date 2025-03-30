@@ -13,6 +13,7 @@ const userRoutes = require('./routes/userRoutes');
 const professorRoutes = require('./routes/professorRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
+const maintenanceRoutes = require('./routes/maintenanceRoutes');
 
 const fs = require('fs');
 const path = require('path');
@@ -53,10 +54,12 @@ app.use('/user', userRoutes);
 app.use('/professor', professorRoutes);
 app.use('/student', studentRoutes);
 app.use('/admin', adminRoutes);
+app.use('/maintenance', maintenanceRoutes);
 app.get('/', (req, res) => {
     res.send("AVERTISSEMENT : Cet accès est réservé exclusivement aux utilisateurs autorisés. Toute tentative d'accès non autorisée ou utilisation abusive de cette API constitue une violation des droits applicables et pourra faire l'objet de poursuites judiciaires conformément aux lois en vigueur.");
 });
 
+// Launch the server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`Serveur démarré sur http://localhost:${PORT}`);
