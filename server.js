@@ -2,13 +2,17 @@ require('dotenv').config();
 require('./scheduler');
 
 const express = require('express');
+const logger = require('./logger');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+
+// routes imports
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const professorRoutes = require('./routes/professorRoutes');
 const studentRoutes = require('./routes/studentRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 
 const fs = require('fs');
 const path = require('path');
@@ -20,6 +24,16 @@ if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir);
 }
 
+app.use((req, res, next) => {
+    logger.info(`${req.method} ${req.url} - IP: ${req.ip}`);
+    next();
+});
+
+app.use((err, req, res, next) => {
+    logger.error(`Erreur : ${err.message}`);
+    res.status(500).send('Erreur serveur');
+});
+
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use(bodyParser.json());
@@ -30,8 +44,9 @@ app.use('/auth', authRoutes);
 app.use('/user', userRoutes);
 app.use('/professor', professorRoutes);
 app.use('/student', studentRoutes);
+app.use('/admin', adminRoutes);
 app.get('/', (req, res) => {
-    res.send('Hello World!');
+    res.send("AVERTISSEMENT : Cet accès est réservé exclusivement aux utilisateurs autorisés. Toute tentative d'accès non autorisée ou utilisation abusive de cette API constitue une violation des droits applicables et pourra faire l'objet de poursuites judiciaires conformément aux lois en vigueur.");
 });
 
 const PORT = 3000;

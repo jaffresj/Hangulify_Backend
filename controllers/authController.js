@@ -75,6 +75,10 @@ exports.login = async (req, res) => {
         const isPasswordValid = await bcrypt.compare(password, user.password);
         if (!isPasswordValid) return res.status(400).send({ error: 'Mot de passe incorrect' });
 
+        if (user.isSuspended) {
+            return res.status(403).send({ error: 'Votre compte a été suspendu. Contactez l\'administrateur.' });
+        }
+
         const token = jwt.sign(
             { id: user.id, email: user.email, role: user.role },
             process.env.JWT_SECRET,

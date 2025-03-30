@@ -58,6 +58,10 @@ const User = db.define('User', {
     type: DataTypes.DATE, 
     allowNull: true 
   },
+  isSuspended: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
 }, {
   tableName: 'users',
   timestamps: false, 

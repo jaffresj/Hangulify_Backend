@@ -1,4 +1,5 @@
 const jwt = require('jsonwebtoken');
+const User = require('../models/User');
 
 exports.verifyToken = (req, res, next) => {
     const authHeader = req.headers["authorization"];
@@ -30,6 +31,29 @@ exports.verifyToken = (req, res, next) => {
         }
     }
 };
+
+exports.tokenInfo = (req, res, next) => {
+    const authHeader = req.headers["authorization"];
+
+    if (authHeader) {
+        const tokenParts = authHeader.split(" ");
+        if (tokenParts.length === 2 && tokenParts[0] === "Bearer") {
+            const token = tokenParts[1];
+
+            try {
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                req.user = decoded;
+            } catch (err) {
+                if (err.name === "TokenExpiredError") {
+                    req.user = null;
+                } else if (err.name === "JsonWebTokenError") {
+                    req.user = null;
+                }
+            }
+        }
+    }
+    next();
+}
 
 exports.refreshToken = async (req, res) => {
     const { refreshToken } = req.body;
@@ -80,3 +104,15 @@ exports.verifyRole = (requiredRoles) => {
     };
 };
 
+exports.checkSuspended = async (req, res, next) => {
+    try {
+      const user = await User.findByPk(req.user.id);
+      if (user && user.isSuspended) {
+        return res.status(403).send({ error: 'Votre compte est suspendu.' });
+      }
+      next();
+    } catch (err) {
+      console.error(err);
+      return res.status(500).send({ error: 'Erreur lors de la vérification du statut de suspension' });
+    }
+  };

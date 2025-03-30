@@ -1,17 +1,17 @@
 const express = require('express');
-const { verifyToken } = require('../middlewares/authMiddleware');
+const { verifyToken, tokenInfo, checkSuspended } = require('../middlewares/authMiddleware');
 const { validateUpdatePassword } = require('../middlewares/validators');
 const { updateUserInfo, updatePassword, deleteUser, forgotPassword, resetPassword, getUser } = require('../controllers/userController');
 const { getCoursesList, getCourse } = require('../controllers/courseController');
 const router = express.Router();
 
-router.put('/update-username', verifyToken, updateUserInfo);
-router.put('/update-password', verifyToken, validateUpdatePassword, updatePassword);
-router.delete('/delete-account', verifyToken, deleteUser);
+router.put('/update-username', verifyToken, checkSuspended, updateUserInfo);
+router.put('/update-password', verifyToken, checkSuspended, validateUpdatePassword, updatePassword);
+router.delete('/delete-account', verifyToken, checkSuspended, deleteUser);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
-router.get('/profile', verifyToken, getUser);
-router.get('/courses/:id', getCourse);
-router.get('/courses', getCoursesList);
+router.get('/profile', verifyToken, checkSuspended, getUser);
+router.get('/courses/:id', tokenInfo, getCourse);
+router.get('/courses', tokenInfo, getCoursesList);
 
 module.exports = router;

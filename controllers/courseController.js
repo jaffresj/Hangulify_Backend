@@ -56,7 +56,6 @@ exports.createCourse = async (req, res) => {
             file_path: filePath,
             file_type: file ? file.mimetype : null,
             section_type: section.type,
-            exercise_id: section.type === "exercise" ? section.exercise_id : null,
           },
           { transaction }
         );
@@ -124,7 +123,6 @@ exports.getCourse = async (req, res) => {
         "section_type",
         "title",
         "content",
-        "exercise_id",
         [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
         "file_type",
         "section_order",
@@ -145,8 +143,7 @@ exports.getCourse = async (req, res) => {
           content: section.content,
           file_path: section.file_path,
           file_type: section.file_type,
-          section_type: section.section_type,
-          exercise: section.exercise_id || null
+          section_type: section.section_type
         }))
       }
     });
@@ -161,11 +158,16 @@ exports.getCourse = async (req, res) => {
 exports.getCoursesList = async (req, res) => {
   const { search } = req.query;
 
+  let whereCondition = null;
+
+  const userId = req.user ? req.user.id : null;
+  const userRole = req.user ? req.user.role : null;
+
   try {
     if (!req.user) {
       whereCondition = { is_public: true };
     } else {
-      let whereCondition = {
+      whereCondition = {
         [Op.or]: [
           { is_public: true },
           { professor_id: userId },
@@ -303,7 +305,6 @@ exports.updateCourse = async (req, res) => {
             existingSection.content = section.type === "text" ? section.content : null;
             existingSection.section_order = i + 1;
             existingSection.section_type = section.type;
-            existingSection.exercise_id = section.type === "exercise" ? section.exercise_id : null;
             await existingSection.save({ transaction });
         } else {
           let newFilePath = null;
@@ -324,8 +325,7 @@ exports.updateCourse = async (req, res) => {
               content: section.type === "text" ? section.content : null,
               file_path: newFilePath,
               file_type: file ? file.mimetype : null,
-              section_type: section.type,
-              exercise_id: section.type === "exercise" ? section.exercise_id : null,
+              section_type: section.type
             },
             { transaction }
           );

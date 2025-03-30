@@ -112,7 +112,6 @@ exports.getCoursesByProfessor = async (req, res) => {
                         "section_type",
                         "title",
                         "content",
-                        "exercise_id",
                         [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
                         "file_type",
                         "section_order",

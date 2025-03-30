@@ -11,7 +11,7 @@ const HomeworkSubmission = db.define('HomeworkSubmission', {
     comment: { type: DataTypes.TEXT, allowNull: true },
 }, {
     tableName: 'homework_submissions',
-    timestamps: true,
+    timestamps: false,
 });
 
 HomeworkSubmission.belongsTo(Homework, { foreignKey: 'homework_id' });
