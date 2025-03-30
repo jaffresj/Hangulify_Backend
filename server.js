@@ -24,8 +24,17 @@ if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir);
 }
 
+app.set('trust proxy', true);
+
 app.use((req, res, next) => {
-    logger.info(`${req.method} ${req.url} - IP: ${req.ip}`);
+    const start = Date.now();
+
+    res.on('finish', () => {
+        const duration = Date.now() - start;
+        const ip = req.headers['x-forwarded-for'] || req.ip;
+        logger.info(`${req.method} ${req.originalUrl} - ${res.statusCode} - ${duration}ms - IP: ${ip}`);
+    });
+
     next();
 });
 

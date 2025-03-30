@@ -3,13 +3,13 @@ require('dotenv').config();
 
 // Initialiser Sequelize avec vos paramètres MySQL
 const sequelize = new Sequelize(
-  process.env.DB_NAME,  // Nom de la base de données
-  process.env.DB_USER,  // Utilisateur MySQL
-  process.env.DB_PASSWORD,  // Mot de passe MySQL
+  process.env.DB_NAME, 
+  process.env.DB_USER, 
+  process.env.DB_PASSWORD, 
   {
-    host: process.env.DB_HOST,  // Hôte, généralement localhost
-    dialect: 'mysql',  // Type de base de données (mysql)
-    logging: false,  // Désactiver les logs SQL dans la console
+    host: process.env.DB_HOST,
+    dialect: 'mysql',
+    port: process.env.DB_PORT,
   }
 );
 
