@@ -1,3 +1,6 @@
 {
-  "maintenance": false
+  "maintenance": true,
+  "pages": [
+    "Signup"
+  ]
 }

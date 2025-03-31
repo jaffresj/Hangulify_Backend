@@ -6,7 +6,16 @@ const User = require('../models/User');
 const Role = require('../models/Role');
 const { encrypt } = require('../utils/cryptoUtils');
 
+const fs = require('fs');
+const path = require('path');
+
 exports.register = async (req, res) => {
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+
+    if (config.maintenance && config.pages.includes('Signup')) {
+        return res.status(503).send({ error: 'Inscription temporairement désactivée' });
+    }
+
     const { email, password, username, role } = req.body;
 
     try {
@@ -40,7 +49,7 @@ exports.register = async (req, res) => {
             verificationToken,
         });
 
-        const verificationUrl = `${process.env.FRONTEND_URL}/auth/verify-email?token=${verificationToken}`;
+        const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
         await transporter.sendMail({
             from: process.env.EMAIL_USER,
             to: newUser.email,
@@ -61,6 +70,12 @@ exports.register = async (req, res) => {
 
 
 exports.login = async (req, res) => {
+    const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+
+    if (config.maintenance && config.pages.includes('Login')) {
+        return res.status(503).send({ error: 'Connexion temporairement désactivée' });
+    }
+
     const { email, password } = req.body;
 
     try {
