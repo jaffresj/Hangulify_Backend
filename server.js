@@ -81,7 +81,7 @@ app.listen(PORT, () => {
         const TEST_EMAIL = process.env.TEST_EMAIL;
 
         transporter.sendMail({
-            from: `"Hangulify Test" <${process.env.EMAIL_USER}>`,
+            from: `"Hangulify Test" <${process.env.EMAIL_HOST}>`,
             to: TEST_EMAIL,
             subject: '✅ Test SMTP au démarrage',
             text: 'Ceci est un test d’envoi de mail automatique depuis le serveur Hangulify.',
