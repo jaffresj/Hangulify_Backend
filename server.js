@@ -75,4 +75,20 @@ app.use((err, req, res, next) => {
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
     console.log(`✅ Serveur démarré sur http://localhost:${PORT}`);
+
+    if (process.env.NODE_ENV === 'production') {
+        const transporter = require('./utils/email');
+        const TEST_EMAIL = process.env.TEST_EMAIL;
+
+        transporter.sendMail({
+            from: `"Hangulify Test" <${process.env.EMAIL_USER}>`,
+            to: TEST_EMAIL,
+            subject: '✅ Test SMTP au démarrage',
+            text: 'Ceci est un test d’envoi de mail automatique depuis le serveur Hangulify.',
+        }).then(info => {
+            console.log('📨 Email de test envoyé :', info.response);
+        }).catch(err => {
+            console.error('❌ Échec de l’envoi du mail de test :', err);
+        });
+    }
 });

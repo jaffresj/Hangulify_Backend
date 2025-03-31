@@ -50,14 +50,19 @@ exports.register = async (req, res) => {
         });
 
         const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
-        await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: newUser.email,
-            subject: 'Vérifiez votre compte',
-            html: `<p>Bonjour ${username},</p>
-                   <p>Cliquez sur le lien ci-dessous pour vérifier votre compte :</p>
-                   <a href="${verificationUrl}">${verificationUrl}</a>`,
-        });
+        try {
+            await transporter.sendMail({
+                from: process.env.EMAIL_USER,
+                to: newUser.email,
+                subject: 'Vérifiez votre compte',
+                html: `<p>Bonjour ${username},</p>
+                    <p>Cliquez sur le lien ci-dessous pour vérifier votre compte :</p>
+                    <a href="${verificationUrl}">${verificationUrl}</a>`,
+            });
+            console.log("✅ Email envoyé");
+        } catch (error) {
+            console.error("❌ Erreur envoi email :", error);
+        }
 
         res.status(201).send({
             message: 'Utilisateur enregistré avec succès. Vérifiez votre email pour activer votre compte.',
