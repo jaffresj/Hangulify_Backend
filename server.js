@@ -3,9 +3,10 @@ require('./scheduler');
 
 const express = require('express');
 const logger = require('./logger');
-const bodyParser = require('body-parser');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
+const fs = require('fs');
+const path = require('path');
 
 // routes imports
 const authRoutes = require('./routes/authRoutes');
@@ -15,57 +16,63 @@ const studentRoutes = require('./routes/studentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const maintenanceRoutes = require('./routes/maintenanceRoutes');
 
-const fs = require('fs');
-const path = require('path');
-
 const app = express();
 
+// Création du dossier uploads si nécessaire
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir);
 }
 
+// Trust proxy si derrière Nginx ou autre proxy
 app.set('trust proxy', true);
 
-app.use((req, res, next) => {
-    const start = Date.now();
-
-    res.on('finish', () => {
-        const duration = Date.now() - start;
-        const ip = req.headers['x-forwarded-for'] || req.ip;
-        logger.info(`${req.method} ${req.originalUrl} - ${res.statusCode} - ${duration}ms - IP: ${ip}`);
-    });
-
-    next();
-});
-
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
-
-app.use(bodyParser.json());
+// 🌐 Configuration CORS (prod ou dev)
 const corsOptions = {
     origin: process.env.NODE_ENV === 'production' ? 'https://hangulify.fr' : 'http://localhost:8080',
     credentials: true,
 };
 app.use(cors(corsOptions));
+
+// 📥 Middlewares généraux
+app.use(express.json());
 app.use(cookieParser());
 
+// 🗂️ Fichiers statiques
+app.use("/uploads", express.static(uploadDir));
+
+// 📋 Logger personnalisé des requêtes
+app.use((req, res, next) => {
+    const start = Date.now();
+    res.on('finish', () => {
+        const duration = Date.now() - start;
+        const ip = req.headers['x-forwarded-for'] || req.ip;
+        logger.info(`${req.method} ${req.originalUrl} - ${res.statusCode} - ${duration}ms - IP: ${ip}`);
+    });
+    next();
+});
+
+// 📌 Routes
 app.use('/auth', authRoutes);
 app.use('/user', userRoutes);
 app.use('/professor', professorRoutes);
 app.use('/student', studentRoutes);
 app.use('/admin', adminRoutes);
 app.use('/maintenance', maintenanceRoutes);
+
+// Route de base
 app.get('/', (req, res) => {
     res.send("AVERTISSEMENT : Cet accès est réservé exclusivement aux utilisateurs autorisés. Toute tentative d'accès non autorisée ou utilisation abusive de cette API constitue une violation des droits applicables et pourra faire l'objet de poursuites judiciaires conformément aux lois en vigueur.");
 });
 
-// Launch the server
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-    console.log(`Serveur démarré sur http://localhost:${PORT}`);
-});
-
+// 🛠️ Gestion des erreurs
 app.use((err, req, res, next) => {
     logger.error(`Erreur : ${err.message}`);
     res.status(500).send('Erreur serveur');
+});
+
+// 🚀 Démarrage du serveur
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+    console.log(`✅ Serveur démarré sur http://localhost:${PORT}`);
 });
