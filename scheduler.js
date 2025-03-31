@@ -2,6 +2,7 @@ const cron = require('node-cron');
 const Homework = require('./models/Homework');
 const User = require('./models/User');
 const transporter = require('./utils/email');
+const { Op } = require('sequelize');
 
 // Rappels pour les étudiants
 cron.schedule('0 9 * * *', async () => { // Exécuté tous les jours à 9h

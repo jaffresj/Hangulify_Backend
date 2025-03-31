@@ -8,6 +8,7 @@ const { encrypt } = require('../utils/cryptoUtils');
 
 const fs = require('fs');
 const path = require('path');
+const configPath = path.join(__dirname, '../config/maintenance.json');
 
 exports.register = async (req, res) => {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
