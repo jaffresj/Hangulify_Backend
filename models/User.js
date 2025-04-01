@@ -42,6 +42,10 @@ const User = db.define('User', {
     type: DataTypes.STRING,
     allowNull: true,
   },
+  isApproved: { 
+    type: DataTypes.BOOLEAN,
+    defaultValue: false,
+  },
   created_at: {
     type: DataTypes.DATE,
     defaultValue: DataTypes.NOW,

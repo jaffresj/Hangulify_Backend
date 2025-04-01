@@ -48,6 +48,7 @@ exports.register = async (req, res) => {
             role,
             isVerified: false,
             verificationToken,
+            isApproved: role === 'professor' ? false : true  
         });
 
         const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
@@ -98,6 +99,10 @@ exports.login = async (req, res) => {
 
         if (user.isSuspended) {
             return res.status(403).send({ error: 'Votre compte a été suspendu. Contactez l\'administrateur.' });
+        }
+
+        if(user.role === 'professeur' && !user.isApproved) {
+            return res.status(403).send({ error: "Votre compte doit être approuvé par un administrateur." });
         }
 
         const token = jwt.sign(

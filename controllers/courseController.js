@@ -156,12 +156,10 @@ exports.getCourse = async (req, res) => {
 
 
 exports.getCoursesList = async (req, res) => {
-  const { search } = req.query;
-
-  let whereCondition = null;
-
+  const { search, page = 1, limit = 10 } = req.query;
   const userId = req.user ? req.user.id : null;
   const userRole = req.user ? req.user.role : null;
+  let whereCondition = {};
 
   try {
     if (!req.user) {
@@ -198,20 +196,27 @@ exports.getCoursesList = async (req, res) => {
       };
     }
 
-    const courses = await Course.findAll({
+    const offset = (page - 1) * limit;
+
+    const result = await Course.findAndCountAll({
       where: whereCondition,
       include: [{ model: User, attributes: ['username'], as: 'professor' }],
-      order: [["createdAt", "DESC"]]
+      order: [["createdAt", "DESC"]],
+      limit: parseInt(limit),
+      offset: parseInt(offset)
     });
 
+    const totalPages = Math.ceil(result.count / limit);
+
     res.status(200).send({
-      courses: courses.map(course => ({
+      courses: result.rows.map(course => ({
         id: course.id,
         title: course.title,
         description: course.description,
         is_public: course.is_public,
         professor: course.professor
-      }))
+      })),
+      totalPages
     });
   } catch (error) {
     console.error('Erreur lors de la récupération de la liste des cours :', error);

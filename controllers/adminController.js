@@ -41,3 +41,19 @@ exports.getAllUsers = async (req, res) => {
     res.status(500).send({ error: "Erreur lors de la récupération des utilisateurs" });
   }
 };
+
+exports.approveUser = async (req, res) => {
+  const userId = req.params.id;
+  try {
+    const user = await User.findByPk(userId);
+    if (!user) return res.status(404).send({ error: "Utilisateur non trouvé" });
+    
+    user.isApproved = true;
+    await user.save();
+    
+    res.status(200).send({ message: "Utilisateur approuvé avec succès" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de l'approbation de l'utilisateur" });
+  }
+};
