@@ -33,7 +33,7 @@ exports.changeUserRole = async (req, res) => {
 exports.getAllUsers = async (req, res) => {
   try {
     const users = await User.findAll({
-      attributes: ['id', 'username', 'email', 'role', 'isSuspended']
+      attributes: ['id', 'username', 'email', 'role', 'isSuspended', 'isApproved']
     });
     res.status(200).send({ users });
   } catch (error) {
