@@ -3,6 +3,7 @@ const User = require('../models/User');
 const transporter = require('../utils/email');
 const Course = require('../models/Course');
 const CourseSection = require('../models/CourseSection');
+const { encrypt } = require('../utils/cryptoUtils');
 
 exports.getStudents = async (req, res) => {
     const professorId = req.user.id;
@@ -30,7 +31,9 @@ exports.inviteStudent = async (req, res) => {
             return res.status(404).send({ error: 'Professeur non trouvé' });
         }
 
-        const student = await User.findOne({ where: { email } });
+        const encryptEmail = encrypt(email);
+
+        const student = await User.findOne({ where: { encryptEmail } });
         if (!student) {
             return res.status(404).send({ error: 'Étudiant non trouvé' });
         }
