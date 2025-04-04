@@ -33,7 +33,7 @@ exports.inviteStudent = async (req, res) => {
 
         const encryptEmail = encrypt(email);
 
-        const student = await User.findOne({ where: { encryptEmail } });
+        const student = await User.findOne({ where: { email: encryptEmail } });
         if (!student) {
             return res.status(404).send({ error: 'Étudiant non trouvé' });
         }
