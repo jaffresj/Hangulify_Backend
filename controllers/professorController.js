@@ -57,7 +57,7 @@ exports.inviteStudent = async (req, res) => {
 
 exports.updateStudentsList = async (req, res) => {
     const professorId = req.user.id;
-    const { studentIds } = req.body;
+    const { studentIds, lang } = req.body;
 
     try {
         const professor = await User.findByPk(professorId);

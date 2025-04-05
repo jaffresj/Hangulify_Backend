@@ -66,6 +66,11 @@ const User = db.define('User', {
     type: DataTypes.BOOLEAN,
     defaultValue: false,
   },
+  lang: {
+    type: DataTypes.STRING(2),
+    allowNull: false,
+    defaultValue: 'en',
+  }
 }, {
   tableName: 'users',
   timestamps: false, 

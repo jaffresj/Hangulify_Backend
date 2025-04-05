@@ -5,6 +5,7 @@ const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const Role = require('../models/Role');
 const { encrypt } = require('../utils/cryptoUtils');
+const handlebars = require('handlebars');
 
 const fs = require('fs');
 const path = require('path');
@@ -17,7 +18,7 @@ exports.register = async (req, res) => {
         return res.status(503).send({ error: 'Inscription temporairement désactivée' });
     }
 
-    const { email, password, username, role } = req.body;
+    const { email, password, username, role, lang } = req.body;
 
     try {
         const roleExists = await Role.findOne({ where: { role } });
@@ -51,15 +52,32 @@ exports.register = async (req, res) => {
             isApproved: role === 'professor' ? false : true  
         });
 
+        let pathToTemplate = '../templateMails/enVerificationEmail.hbs';
+        let subject = 'Verify your account';
+
+        if (lang === "fr") {
+            pathToTemplate = '../templateMails/frVerificationEmail.hbs';
+            subject = 'Vérifiez votre compte';
+        } else if (lang === "kr") {
+            pathToTemplate = '../templateMails/krVerificationEmail.hbs';
+            subject = '계정을 확인하세요';
+        }
+
+        const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+        const template = handlebars.compile(templateSource);
+
         const verificationUrl = `${process.env.FRONTEND_URL}/verify-email?token=${verificationToken}`;
+
+        const emailContent = template({
+            username,
+            verificationUrl,
+        });
         try {
             await transporter.sendMail({
                 from: process.env.EMAIL_USER,
                 to: newUser.email,
-                subject: 'Vérifiez votre compte',
-                html: `<p>Bonjour ${username},</p>
-                    <p>Cliquez sur le lien ci-dessous pour vérifier votre compte :</p>
-                    <a href="${verificationUrl}">${verificationUrl}</a>`,
+                subject: subject,
+                html: emailContent,
             });
             console.log("✅ Email envoyé");
         } catch (error) {
@@ -70,6 +88,8 @@ exports.register = async (req, res) => {
             message: 'Utilisateur enregistré avec succès. Vérifiez votre email pour activer votre compte.',
         });
     } catch (error) {
+        // delete the user if there was an error
+        await User.destroy({ where: { id: newUser.id } });
         console.error(error);
         res.status(500).send({ error: 'Erreur lors de l\'enregistrement' });
     }
@@ -83,7 +103,7 @@ exports.login = async (req, res) => {
         return res.status(503).send({ error: 'Connexion temporairement désactivée' });
     }
 
-    const { email, password } = req.body;
+    const { email, password, lang } = req.body;
 
     try {
         const encryptedEmail = encrypt(email);
@@ -104,6 +124,9 @@ exports.login = async (req, res) => {
         if(user.role === 'professeur' && !user.isApproved) {
             return res.status(403).send({ error: "Votre compte doit être approuvé par un administrateur." });
         }
+
+        user.lang = lang;
+        await user.save();
 
         const token = jwt.sign(
             { id: user.id, email: user.email, role: user.role },

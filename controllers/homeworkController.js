@@ -2,6 +2,7 @@ const Homework = require('../models/Homework');
 const HomeworkSubmission = require('../models/HomeworkSubmission');
 const User = require('../models/User');
 const transporter = require('../utils/email');
+const handlebars = require('handlebars');
 
 const fs = require("fs");
 const path = require("path");
@@ -37,7 +38,7 @@ exports.assignHomework = async (req, res) => {
       }
   
       for (const student_id of student_ids) {
-        await Homework.create(
+        const newHomework = await Homework.create(
           {
             title,
             description,
@@ -48,15 +49,47 @@ exports.assignHomework = async (req, res) => {
           },
           { transaction }
         );
-  
+        const id = newHomework.id;
+
         const student = await User.findByPk(student_id);
+        
+        const lang = student.lang;
+
+        let pathToTemplate = '../templateMails/enVerificationAssignment.hbs';
+        let subject = 'New assignment: ' + title;
+
+        if (lang === "fr") {
+            pathToTemplate = '../templateMails/frVerificationAssignment.hbs';
+            subject = 'Nouveau devoir assigné : ' + title;
+        } else if (lang === "kr") {
+            pathToTemplate = '../templateMails/krVerificationAssignment.hbs';
+            subject = '새로운 과제: ' + title;
+        }
+        
+        const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+        const template = handlebars.compile(templateSource);
+
+        const assignmentUrl = `${process.env.URL}/student-submit-homework/${id}`;
+
+        const emailContent = template({
+            username: student.username,
+            assignmentUrl,
+            title: title,
+            due_date: due_date,
+        });
+  
         if (student) {
-          await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: student.email,
-            subject: `Nouveau devoir assigné : ${title}`,
-            text: `Vous avez un nouveau devoir intitulé "${title}" à rendre avant le ${due_date}.`,
-          });
+          try {
+              await transporter.sendMail({
+                  from: process.env.EMAIL_USER,
+                  to: student.email,
+                  subject: subject,
+                  html: emailContent,
+              });
+              console.log("✅ Email envoyé");
+          } catch (error) {
+              console.error("❌ Erreur envoi email :", error);
+          }
         }
       }
   
@@ -196,12 +229,31 @@ exports.submitHomework = async (req, res) => {
     const professor = await User.findByPk(homework.professor_id);
     const student = await User.findByPk(student_id);
     if (professor && student) {
-      transporter.sendMail({
-        from: process.env.EMAIL_USER,
-        to: professor.email,
-        subject: `Devoir soumis : ${homework.title}`,
-        text: `Un étudiant (${student.username}) a soumis le devoir "${homework.title}".`,
-      }).catch(err => console.error("Erreur lors de l'envoi de l'email :", err));
+      const templateSource = fs.readFileSync(path.join(__dirname, '../templateMails/enHomeworkSubmission.hbs'), 'utf-8');
+      const template = handlebars.compile(templateSource);
+
+      const submissionUrl = `${process.env.URL}/professeur-dashboard`;
+
+      const emailContent = template({
+        username: professor.username,
+        studentUsername: student.username,
+        homeworkTitle: homework.title,
+        submissionUrl: submissionUrl,
+      });
+
+      const subject = 'New homework submission from ' + student.username;
+
+      try {
+          await transporter.sendMail({
+              from: process.env.EMAIL_USER,
+              to: professor.email,
+              subject: subject,
+              html: emailContent,
+          });
+          console.log("✅ Email envoyé");
+      } catch (error) {
+          console.error("❌ Erreur envoi email :", error);
+      }
     }
   } catch (error) {
     console.error(error);
@@ -293,6 +345,38 @@ exports.deleteHomework = async (req, res) => {
     if (!homework) {
       return res.status(404).send({ error: "Devoir non trouvé ou non autorisé" });
     }
+    // Supprimer fichier associé
+    if (homework.file_path) {
+      const filePath = path.join(__dirname, "..", homework.file_path);
+      if (fs.existsSync(filePath)) {
+        fs.unlinkSync(filePath);
+      }
+      // Supprimer le dossier du devoir
+      const homeworkFolder = path.dirname(filePath);
+
+      if (fs.existsSync(homeworkFolder)) {
+        fs.rmdirSync(homeworkFolder, { recursive: true });
+      }
+    }
+    // Supprimer le devoir
+    const submissions = await HomeworkSubmission.findAll({ where: { homework_id: homeworkId } });
+    for (const submission of submissions) {
+      if (submission.file_path) {
+        const filePath = path.join(__dirname, "..", submission.file_path);
+        if (fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
+
+        // Supprimer le dossier de la soumission
+
+        const submissionFolder = path.dirname(filePath);
+
+        if (fs.existsSync(submissionFolder)) {
+          fs.rmdirSync(submissionFolder, { recursive: true });
+        }
+      }
+    }
+    await HomeworkSubmission.destroy({ where: { homework_id: homeworkId } });
     await homework.destroy();
     res.status(200).send({ message: "Devoir supprimé avec succès" });
   } catch (error) {
