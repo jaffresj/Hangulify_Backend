@@ -99,18 +99,42 @@ exports.forgotPassword = async (req, res) => {
 
         user.password_reset_token = token;
         user.token_expiry = new Date(Date.now() + 60 * 60 * 1000);
-        await user.save();
 
-        await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: email,
-            subject: 'Réinitialisation de mot de passe',
-            html: `<p>Bonjour ${user.username},</p>
-                   <p>Vous avez demandé à réinitialiser votre mot de passe. Cliquez sur le lien ci-dessous pour réinitialiser :</p>
-                   <a href="${process.env.FRONTEND_URL}/resetPassword?token=${token}">Réinitialiser le mot de passe</a>
-                   <p>Ce lien expire dans 1 heure.</p>`,
+        const lang = user.lang;
+
+        let pathToTemplate = '../templateMails/enResetPassword.hbs';
+        let subject = 'Password Reset Request';
+
+        if (lang === "fr") {
+            pathToTemplate = '../templateMails/frResetPassword.hbs';
+            subject = 'Demande de réinitialisation de mot de passe';
+        }
+        else if (lang === "kr") {
+            pathToTemplate = '../templateMails/krResetPassword.hbs';
+            subject = '비밀번호 재설정 요청';
+        }
+
+        const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+        const template = handlebars.compile(templateSource);
+
+        const emailContent = template({
+            username: user.username,
+            resetLink: `${process.env.FRONTEND_URL}/resetPassword?token=${token}`,
         });
 
+        try {
+            await transporter.sendMail({
+                from: process.env.EMAIL_USER,
+                to: user.email,
+                subject: subject,
+                html: emailContent,
+            });
+            console.log("✅ Email envoyé");
+        } catch (error) {
+            console.error("❌ Erreur envoi email :", error);
+        }
+
+        await user.save();
         res.status(200).send({ message: 'Email de réinitialisation envoyé avec succès' });
     } catch (error) {
         console.error(error);

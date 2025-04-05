@@ -4,6 +4,10 @@ const transporter = require('../utils/email');
 const Course = require('../models/Course');
 const CourseSection = require('../models/CourseSection');
 const { encrypt } = require('../utils/cryptoUtils');
+const handlebars = require('handlebars');
+
+const fs = require('fs');
+const path = require('path');
 
 exports.getStudents = async (req, res) => {
     const professorId = req.user.id;
@@ -38,15 +42,39 @@ exports.inviteStudent = async (req, res) => {
             return res.status(404).send({ error: 'Étudiant non trouvé' });
         }
 
+        const lang = student.lang;
+
+        let pathToTemplate = '../templateMails/enInviteStudents.hbs';
+        let subject = 'Invitation to join a course';
+
+        if (lang === "fr") {
+            pathToTemplate = '../templateMails/frInviteStudents.hbs';
+            subject = 'Invitation à rejoindre un cours';
+        } else if (lang === "kr") {
+            pathToTemplate = '../templateMails/krInviteStudents.hbs';
+            subject = '수업 초대';
+        }
+        
+        const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+        const template = handlebars.compile(templateSource);
+
+        const emailContent = template({
+            username: professor.username,
+        });
+
         await professorStudent.create({ professor_id: professorId, student_id: student.id });
 
-        await transporter.sendMail({
-            from: process.env.EMAIL_USER,
-            to: email,
-            subject: 'Invitation à rejoindre un cours',
-            html: `<p>Bonjour,</p>
-                   <p>Vous avez été invité à rejoindre les cours de ${professor.username}. Connectez-vous pour accéder aux cours.</p>`,
-        });
+        try {
+            await transporter.sendMail({
+                from: process.env.EMAIL_USER,
+                to: student.email,
+                subject: subject,
+                html: emailContent,
+            });
+            console.log("✅ Email envoyé");
+        } catch (error) {
+            console.error("❌ Erreur envoi email :", error);
+        }
 
         res.status(200).send({ message: 'Invitation envoyée avec succès' });
     } catch (error) {
@@ -80,14 +108,39 @@ exports.updateStudentsList = async (req, res) => {
         for (const studentId of studentsToRemove) {
             const student = await User.findByPk(studentId, { attributes: ["email", "username"] });
 
+            const lang = student.lang;
+
+            let pathToTemplate = '../templateMails/enRemoveStudents.hbs';
+            let subject = 'Access to courses removed';
+    
+            if (lang === "fr") {
+                pathToTemplate = '../templateMails/frRemoveStudents.hbs';
+                subject = "Suppression de l'accès aux cours";
+            } else if (lang === "kr") {
+                pathToTemplate = '../templateMails/krRemoveStudents.hbs';
+                subject = '과정에 대한 접근이 제거됨';
+            }
+
+            const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+            const template = handlebars.compile(templateSource);
+
+            const emailContent = template({
+                studentUsername: student.username,
+                professorUsername: professor.username,
+            });
+
             if (student) {
-                await transporter.sendMail({
-                    from: process.env.EMAIL_USER,
-                    to: student.email,
-                    subject: "Suppression de l'accès aux cours",
-                    html: `<p>Bonjour ${student.username},</p>
-                           <p>Vous avez été retiré des cours de votre professeur ${professor.username}. Si vous pensez qu'il s'agit d'une erreur, contactez votre professeur.</p>`,
-                });
+                try {
+                    await transporter.sendMail({
+                        from: process.env.EMAIL_USER,
+                        to: student.email,
+                        subject: subject,
+                        html: emailContent,
+                    });
+                    console.log("✅ Email envoyé");
+                } catch (error) {
+                    console.error("❌ Erreur envoi email :", error);
+                }
             }
         }
 
