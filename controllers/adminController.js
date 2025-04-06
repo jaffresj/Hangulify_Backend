@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const PatchNote = require('../models/PatchNote');
 
 exports.suspendUser = async (req, res) => {
   const userId = req.params.id;
@@ -57,3 +58,68 @@ exports.approveUser = async (req, res) => {
     res.status(500).send({ error: "Erreur lors de l'approbation de l'utilisateur" });
   }
 };
+
+
+exports.getPatchNotes = async (req, res) => {
+  try {
+    const patchNotes = await PatchNote.findAll({
+      where: { isFinished: false },
+      order: [['created_at', 'DESC']]
+    });
+    res.status(200).send({ patchNotes });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de la récupération des patch notes" });
+  }
+};
+
+
+exports.createPatchNote = async (req, res) => {
+  const { title, description, status } = req.body;
+  try {
+    const newPatchNote = await PatchNote.create({
+      title,
+      description,
+      status,
+      isFinished: false,
+    });
+    res.status(201).send({ patchNote: newPatchNote });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de la création de la patch note" });
+  }
+};
+
+
+exports.finishPatchNote = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const patchNote = await PatchNote.findByPk(id);
+    if (!patchNote) {
+      return res.status(404).send({ error: "Patch note non trouvée" });
+    }
+    patchNote.isFinished = true;
+    await patchNote.save();
+    res.status(200).send({ message: "Patch note marquée comme terminée" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de la mise à jour de la patch note" });
+  }
+};
+
+exports.startPatchNote = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const patchNote = await PatchNote.findByPk(id);
+    if (!patchNote) {
+      return res.status(404).send({ error: "Patch note non trouvée" });
+    }
+    patchNote.status = 'in-progress';
+    await patchNote.save();
+    res.status(200).send({ message: "Patch note marquée comme en cours" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de la mise à jour de la patch note" });
+  }
+};
+
