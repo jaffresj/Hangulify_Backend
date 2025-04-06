@@ -262,7 +262,6 @@ exports.submitHomework = async (req, res) => {
 };
   
 
-
 exports.addCommentToSubmission = async (req, res) => {
     const submission_id = req.params.id;
     const { comment } = req.body;
@@ -385,3 +384,20 @@ exports.deleteHomework = async (req, res) => {
   }
 };
 
+
+exports.verifSendSubmission = async (req, res) => {
+  const homeworkId = req.params.homework_id;
+  const studentId = req.user.id;
+
+  try {
+    const submission = await HomeworkSubmission.findOne({ where: { homework_id: homeworkId, student_id: studentId } });
+    if (!submission) {
+      return res.status(200).send({ error: "Soumission non trouvée" });
+    }
+
+    res.status(200).send({ message: "Devoir déja soumis" });
+  } catch (error) {
+    console.error(error);
+    res.status(500).send({ error: "Erreur lors de la vérification de la soumission" });
+  }
+}
