@@ -184,7 +184,6 @@ exports.submitHomework = async (req, res) => {
   const homework_id = req.params.homework_id;
   const student_id = req.user.id;
   let file_path = null;
-  const audio_path = req.body.audio_path || null;
 
   try {
     const homework = await Homework.findByPk(homework_id);
@@ -220,8 +219,7 @@ exports.submitHomework = async (req, res) => {
     const submission = await HomeworkSubmission.create({
       homework_id,
       student_id,
-      file_path,
-      audio_path,
+      file_path
     });
 
     res.status(201).send({ message: 'Devoir soumis avec succès', submission });
@@ -395,7 +393,7 @@ exports.verifSendSubmission = async (req, res) => {
       return res.status(200).send({ error: "Soumission non trouvée" });
     }
 
-    res.status(200).send({ message: "Devoir déja soumis" });
+    res.status(200).send({ message: "Devoir déja soumis", comment: submission.comment, file_path: submission.file_path });
   } catch (error) {
     console.error(error);
     res.status(500).send({ error: "Erreur lors de la vérification de la soumission" });

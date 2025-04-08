@@ -108,14 +108,14 @@ exports.login = async (req, res) => {
     try {
         const encryptedEmail = encrypt(email);
         const user = await User.findOne({ where: { email: encryptedEmail } });
-        if (!user) return res.status(400).send({ error: 'Utilisateur non trouvé' });
+        if (!user) return res.status(400).send({ error: 'Échec de la connexion. Veuillez vérifier vos identifiants.' });
 
         if (!user.isVerified) {
             return res.status(400).send({ error: 'Votre compte n\'est pas vérifié. Vérifiez votre email.' });
         }
 
         const isPasswordValid = await bcrypt.compare(password, user.password);
-        if (!isPasswordValid) return res.status(400).send({ error: 'Mot de passe incorrect' });
+        if (!isPasswordValid) return res.status(400).send({ error: 'Échec de la connexion. Veuillez vérifier vos identifiants.' });
 
         if (user.isSuspended) {
             return res.status(403).send({ error: 'Votre compte a été suspendu. Contactez l\'administrateur.' });
