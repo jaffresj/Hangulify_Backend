@@ -13,5 +13,7 @@ router.post('/patch-notes/', verifyToken, checkSuspended, verifyRole(), adminCon
 router.put('/patch-notes/:id/finish', verifyToken, checkSuspended, verifyRole(), adminController.finishPatchNote);
 router.put('/patch-notes/:id/start', verifyToken, checkSuspended, verifyRole(), adminController.startPatchNote);
 
+router.get('/logs', verifyToken, checkSuspended, verifyRole(), adminController.logs);
+
 
 module.exports = router;

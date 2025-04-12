@@ -24,7 +24,6 @@ exports.assignHomework = async (req, res) => {
     try {
       let filePath = null;
       if (req.files && req.files.length > 0) {
-        // Récupérer le fichier dont le fieldname est "sections[file]"
         const file = req.files.find(f => f.fieldname === "sections[file]");
         if (file) {
           const homeworkFolderName = Date.now().toString();
@@ -342,20 +341,18 @@ exports.deleteHomework = async (req, res) => {
     if (!homework) {
       return res.status(404).send({ error: "Devoir non trouvé ou non autorisé" });
     }
-    // Supprimer fichier associé
+
     if (homework.file_path) {
       const filePath = path.join(__dirname, "..", homework.file_path);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }
-      // Supprimer le dossier du devoir
       const homeworkFolder = path.dirname(filePath);
 
       if (fs.existsSync(homeworkFolder)) {
         fs.rmdirSync(homeworkFolder, { recursive: true });
       }
     }
-    // Supprimer le devoir
     const submissions = await HomeworkSubmission.findAll({ where: { homework_id: homeworkId } });
     for (const submission of submissions) {
       if (submission.file_path) {
@@ -363,8 +360,6 @@ exports.deleteHomework = async (req, res) => {
         if (fs.existsSync(filePath)) {
           fs.unlinkSync(filePath);
         }
-
-        // Supprimer le dossier de la soumission
 
         const submissionFolder = path.dirname(filePath);
 

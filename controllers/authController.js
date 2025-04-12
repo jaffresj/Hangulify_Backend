@@ -88,7 +88,6 @@ exports.register = async (req, res) => {
             message: 'Utilisateur enregistré avec succès. Vérifiez votre email pour activer votre compte.',
         });
     } catch (error) {
-        // delete the user if there was an error
         await User.destroy({ where: { id: newUser.id } });
         console.error(error);
         res.status(500).send({ error: 'Erreur lors de l\'enregistrement' });

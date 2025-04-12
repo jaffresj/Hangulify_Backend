@@ -1,12 +1,9 @@
-// logger.js
 const { createLogger, format, transports } = require('winston');
 require('winston-daily-rotate-file');
 
-const logFormat = format.combine(
-    format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
-    format.printf(({ timestamp, level, message }) => {
-        return `[${timestamp}] ${level.toUpperCase()}: ${message}`;
-    })
+const jsonLogFormat = format.combine(
+    format.timestamp({ format: 'YYYY-MM-DDTHH:mm:ss.SSSZ' }),
+    format.printf(info => JSON.stringify(info))
 );
 
 const dailyRotateFileTransport = new transports.DailyRotateFile({
@@ -29,14 +26,14 @@ const errorRotateFileTransport = new transports.DailyRotateFile({
 
 const logger = createLogger({
     level: 'info',
-    format: logFormat,
+    format: jsonLogFormat,
     transports: [
         dailyRotateFileTransport,
         errorRotateFileTransport,
         new transports.Console()
     ],
     exceptionHandlers: [
-        new transports.File({ filename: 'logs/exceptions.log' })
+        new transports.File({ filename: 'logs/exceptions.log', format: jsonLogFormat })
     ]
 });
 

@@ -1,6 +1,9 @@
 const User = require('../models/User');
 const PatchNote = require('../models/PatchNote');
 
+const fs = require("fs");
+const path = require("path");
+
 exports.suspendUser = async (req, res) => {
   const userId = req.params.id;
   const { suspend } = req.body;
@@ -123,3 +126,23 @@ exports.startPatchNote = async (req, res) => {
   }
 };
 
+exports.logs = async (req, res) => {
+  const logsDir = path.join(__dirname, '../logs');
+  fs.readdir(logsDir, (err, files) => {
+    if (err) {
+        return res.status(500).json({ error: "Erreur lors de la lecture des fichiers de logs" });
+    }
+    const logFiles = files.filter(file => (file.endsWith('.log') || file.endsWith('.gz')) && file.startsWith('app-'));
+
+    if (req.query.file) {
+        const filePath = path.join(logsDir, req.query.file);
+        if (fs.existsSync(filePath)) {
+            return res.sendFile(filePath);
+        } else {
+            return res.status(404).json({ error: "Fichier de log non trouvé" });
+        }
+    }
+
+    res.status(200).send({ logs: logFiles });
+  });
+};
