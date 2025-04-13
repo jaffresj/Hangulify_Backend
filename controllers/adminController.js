@@ -3,6 +3,7 @@ const PatchNote = require('../models/PatchNote');
 
 const fs = require("fs");
 const path = require("path");
+const zlib = require('zlib');
 
 exports.suspendUser = async (req, res) => {
   const userId = req.params.id;
@@ -130,19 +131,33 @@ exports.logs = async (req, res) => {
   const logsDir = path.join(__dirname, '../logs');
   fs.readdir(logsDir, (err, files) => {
     if (err) {
-        return res.status(500).json({ error: "Erreur lors de la lecture des fichiers de logs" });
+      return res.status(500).json({ error: "Erreur lors de la lecture des fichiers de logs" });
     }
     const logFiles = files.filter(file => (file.endsWith('.log') || file.endsWith('.gz')) && file.startsWith('app-'));
 
     if (req.query.file) {
-        const filePath = path.join(logsDir, req.query.file);
-        if (fs.existsSync(filePath)) {
-            return res.sendFile(filePath);
-        } else {
-            return res.status(404).json({ error: "Fichier de log non trouvé" });
-        }
+      const filePath = path.join(logsDir, req.query.file);
+      if (!fs.existsSync(filePath)) {
+        return res.status(404).json({ error: "Fichier de log non trouvé" });
+      }
+      if (filePath.endsWith('.gz')) {
+        fs.readFile(filePath, (err, data) => {
+          if (err) {
+            return res.status(500).json({ error: "Erreur lors de la lecture du fichier" });
+          }
+          zlib.gunzip(data, (err, decompressed) => {
+            if (err) {
+              return res.status(500).json({ error: "Erreur lors de la décompression du fichier" });
+            }
+            res.setHeader('Content-Type', 'text/plain');
+            res.send(decompressed.toString());
+          });
+        });
+      } else {
+        return res.sendFile(filePath);
+      }
+    } else {
+      res.status(200).send({ logs: logFiles });
     }
-
-    res.status(200).send({ logs: logFiles });
   });
 };
