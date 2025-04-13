@@ -1,6 +1,9 @@
+console.log("Début du chargement du serveur...");
+
 require('dotenv').config();
 require('./scheduler');
 
+console.log("Chargement des modules...");
 const express = require('express');
 const logger = require('./logger');
 const cors = require('cors');
@@ -8,17 +11,22 @@ const cookieParser = require('cookie-parser');
 const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
+const ipBlacklist = require('./middlewares/ipBlacklist');
+console.log("Modules chargés.");
 
 // routes imports
+console.log("Chargement des routes...");
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const professorRoutes = require('./routes/professorRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const maintenanceRoutes = require('./routes/maintenanceRoutes');
+console.log("Routes chargées.");
 
 const app = express();
 
+console.log("Chargement de la configuration de l'application...");
 // Création du dossier uploads si nécessaire
 const uploadDir = path.join(__dirname, 'uploads');
 if (!fs.existsSync(uploadDir)) {
@@ -64,6 +72,8 @@ app.use((req, res, next) => {
     next();
 });
 
+app.use(ipBlacklist.checkIP);
+
 // Routes
 app.use('/auth', authRoutes);
 app.use('/user', userRoutes);
@@ -88,6 +98,7 @@ app.use((err, req, res, next) => {
     });
     res.status(500).send('Erreur serveur');
 });
+console.log("Configuration de l'application chargée.");
 
 // Démarrage du serveur
 const PORT = process.env.PORT || 3000;
