@@ -95,38 +95,6 @@ exports.createPatchNote = async (req, res) => {
 };
 
 
-exports.finishPatchNote = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const patchNote = await PatchNote.findByPk(id);
-    if (!patchNote) {
-      return res.status(404).send({ error: "Patch note non trouvée" });
-    }
-    patchNote.isFinished = true;
-    await patchNote.save();
-    res.status(200).send({ message: "Patch note marquée comme terminée" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send({ error: "Erreur lors de la mise à jour de la patch note" });
-  }
-};
-
-exports.startPatchNote = async (req, res) => {
-  const { id } = req.params;
-  try {
-    const patchNote = await PatchNote.findByPk(id);
-    if (!patchNote) {
-      return res.status(404).send({ error: "Patch note non trouvée" });
-    }
-    patchNote.status = 'in-progress';
-    await patchNote.save();
-    res.status(200).send({ message: "Patch note marquée comme en cours" });
-  } catch (error) {
-    console.error(error);
-    res.status(500).send({ error: "Erreur lors de la mise à jour de la patch note" });
-  }
-};
-
 exports.logs = async (req, res) => {
   const logsDir = path.join(__dirname, '../logs');
   fs.readdir(logsDir, (err, files) => {

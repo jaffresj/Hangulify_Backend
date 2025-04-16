@@ -11,11 +11,6 @@ router.put('/users/:id/role', verifyToken, checkSuspended, verifyRole(), adminCo
 router.get('/users', verifyToken, checkSuspended, verifyRole(), adminController.getAllUsers);
 router.put('/users/:id/approve', verifyToken, checkSuspended, verifyRole(), adminController.approveUser);
 
-router.get('/patch-notes/', adminController.getPatchNotes);
-router.post('/patch-notes/', verifyToken, checkSuspended, verifyRole(), adminController.createPatchNote);
-router.put('/patch-notes/:id/finish', verifyToken, checkSuspended, verifyRole(), adminController.finishPatchNote);
-router.put('/patch-notes/:id/start', verifyToken, checkSuspended, verifyRole(), adminController.startPatchNote);
-
 router.get('/logs', verifyToken, checkSuspended, verifyRole(), adminController.logs);
 
 router.get('/ipBan', verifyToken, checkSuspended, verifyRole(), (req, res) => {

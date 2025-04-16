@@ -23,6 +23,7 @@ const professorRoutes = require('./routes/professorRoutes');
 const studentRoutes = require('./routes/studentRoutes');
 const adminRoutes = require('./routes/adminRoutes');
 const maintenanceRoutes = require('./routes/maintenanceRoutes');
+const patchNoteRoutes = require('./routes/patchRoutes');
 console.log("Routes chargées.");
 
 const app = express();
@@ -83,6 +84,7 @@ app.use('/professor', professorRoutes);
 app.use('/student', studentRoutes);
 app.use('/admin', adminRoutes);
 app.use('/maintenance', maintenanceRoutes);
+app.use('/patchnote', patchNoteRoutes);
 
 // Route de base
 app.get('/', (req, res) => {
