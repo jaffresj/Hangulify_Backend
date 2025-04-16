@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const { v4: uuidv4 } = require('uuid');
 const ipBlacklist = require('./middlewares/ipBlacklist');
+const checkBannedWords = require('./middlewares/checkBannedWords');
 console.log("Modules chargés.");
 
 // routes imports
@@ -72,6 +73,7 @@ app.use((req, res, next) => {
     next();
 });
 
+app.use(checkBannedWords.checkBannedWords);
 app.use(ipBlacklist.checkIP);
 
 // Routes
