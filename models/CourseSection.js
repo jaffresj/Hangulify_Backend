@@ -8,7 +8,8 @@ const CourseSection = db.define('CourseSection', {
     content: { type: DataTypes.TEXT, allowNull: true },
     file_path: { type: DataTypes.STRING, allowNull: true },
     file_type: { type: DataTypes.ENUM('audio', 'image', 'document'), allowNull: true },
-    section_type: { type: DataTypes.ENUM('title', 'text', 'file'), allowNull: false },
+    youtube_url:  { type: DataTypes.STRING, allowNull: true },
+    section_type: { type: DataTypes.ENUM('title','text','file','youtube'), allowNull: false },
 }, {
     tableName: 'course_sections',
     timestamps: false,

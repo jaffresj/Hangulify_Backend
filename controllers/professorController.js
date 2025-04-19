@@ -171,6 +171,7 @@ exports.getCoursesByProfessor = async (req, res) => {
                         [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
                         "file_type",
                         "section_order",
+                        "youtube_url",
                     ],
                     order: [["section_order", "ASC"]],
                 },

@@ -53,6 +53,7 @@ exports.createCourse = async (req, res) => {
             section_order: i + 1,
             title: section.type === "title" ? section.title : null,
             content: section.type === "text" ? section.content : null,
+            youtube_url: section.type === "youtube" ? section.youtube_url : null,
             file_path: filePath,
             file_type: file ? file.mimetype : null,
             section_type: section.type,
@@ -126,6 +127,7 @@ exports.getCourse = async (req, res) => {
         [CourseSection.sequelize.literal(`CONCAT('${process.env.URL}', file_path)`), "file_path"],
         "file_type",
         "section_order",
+        "youtube_url",
       ]
     });
 
@@ -143,7 +145,8 @@ exports.getCourse = async (req, res) => {
           content: section.content,
           file_path: section.file_path,
           file_type: section.file_type,
-          section_type: section.section_type
+          section_type: section.section_type,
+          youtube_url: section.youtube_url,
         }))
       }
     });
@@ -308,6 +311,7 @@ exports.updateCourse = async (req, res) => {
   
             existingSection.title = section.type === "title" ? section.title : null;
             existingSection.content = section.type === "text" ? section.content : null;
+            existingSection.youtube_url = section.type === "youtube" ? section.youtube_url : null;
             existingSection.section_order = i + 1;
             existingSection.section_type = section.type;
             await existingSection.save({ transaction });
@@ -328,6 +332,7 @@ exports.updateCourse = async (req, res) => {
               section_order: i + 1,
               title: section.type === "title" ? section.title : null,
               content: section.type === "text" ? section.content : null,
+              youtube_url: section.type === "youtube" ? section.youtube_url : null,
               file_path: newFilePath,
               file_type: file ? file.mimetype : null,
               section_type: section.type
