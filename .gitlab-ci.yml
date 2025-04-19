@@ -1,0 +1,19 @@
+stages:
+  - deploy
+
+deploy_backend:
+  stage: deploy
+  image: alpine:latest
+  only:
+    - main
+  before_script:
+    - apk add --no-cache openssh-client git
+    - mkdir -p ~/.ssh
+    # clé privée
+    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_rsa
+    - chmod 600 ~/.ssh/id_rsa
+    # ajout de l’empreinte du serveur, sur le port personnalisé
+    - ssh-keyscan -p $SSH_PORT -H $SSH_HOST >> ~/.ssh/known_hosts
+  script:
+    # on passe -p $SSH_PORT à ssh
+    - ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $BACKEND_PATH && git pull origin main && pm2 restart backend"
