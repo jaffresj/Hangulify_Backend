@@ -6,6 +6,7 @@ const User = require('../models/User');
 const fs = require("fs");
 const path = require("path");
 const { Op, Sequelize } = require('sequelize');
+const sharp = require('sharp');
 
 exports.createCourse = async (req, res) => {
   const { title, description, is_public } = req.body;
@@ -41,10 +42,23 @@ exports.createCourse = async (req, res) => {
 
         let filePath = null;
         if (file) {
-          const destinationPath = path.join(courseFolder, file.originalname);
-          fs.renameSync(path.join(tempPath, file.originalname), destinationPath);
-          filePath = `/uploads/${course.id}/${file.originalname}`;
-          uploadedFiles.push(destinationPath);
+          const originalPath = path.join(tempPath, file.originalname);
+          const extname     = path.extname(file.originalname);
+          const basename    = path.basename(file.originalname, extname);
+          const destJpgPath = path.join(courseFolder, file.originalname);
+          const webpName    = basename + '.webp';
+          const destWebpPath= path.join(courseFolder, webpName);
+        
+          fs.renameSync(originalPath, destJpgPath);
+        
+          await sharp(destJpgPath)
+            .webp({ quality: 80, lossless: false })
+            .toFile(destWebpPath);
+        
+          fs.unlinkSync(destJpgPath);
+        
+          filePath = `/uploads/${course.id}/${webpName}`;
+          uploadedFiles.push(destWebpPath);
         }
 
         await CourseSection.create(
@@ -289,22 +303,35 @@ exports.updateCourse = async (req, res) => {
 
         const existingSection = await CourseSection.findOne({ where: { id: section.id } });
         if (section.id && existingSection) {
-            if (file) {
-              if (existingSection.file_path) {
-                const oldFilePath = path.join(__dirname, "../", existingSection.file_path);
-                if (fs.existsSync(oldFilePath)) {
-                  filesToDelete.push(oldFilePath);
-                }
+          if (file) {
+            if (existingSection.file_path) {
+              const oldFilePath = path.join(__dirname, "../", existingSection.file_path);
+              if (fs.existsSync(oldFilePath)) {
+                filesToDelete.push(oldFilePath);
               }
-  
-              const newFilePath = `/uploads/${courseId}/${file.originalname}`;
-              fs.renameSync(
-                path.join(__dirname, "../uploads/temp", file.originalname),
-                path.join(courseFolder, file.originalname)
-              );
-              existingSection.file_path = newFilePath;
-              existingSection.file_type = file.mimetype;
-            } else if (!file && section.type === "file") {
+            }
+
+            const tempFile  = path.join(__dirname, "../uploads/temp", file.originalname);
+            const ext       = path.extname(file.originalname);            
+            const base      = path.basename(file.originalname, ext);      
+            const webpName  = `${base}.webp`;                             
+            const destWebp  = path.join(courseFolder, webpName);          
+
+            await sharp(tempFile)
+              .webp({ quality: 80 })
+              .toFile(destWebp);
+
+            try {
+              fs.unlinkSync(tempFile);
+            } catch (err) {
+              console.warn(`Impossible de supprimer le temp ${tempFile} :`, err.code);
+            }
+
+            existingSection.file_path = `/uploads/${courseId}/${webpName}`;
+            existingSection.file_type = 'image/webp';
+
+            uploadedFiles.push(destWebp);
+          } else if (!file && section.type === "file") {
               existingSection.file_path = existingSection.file_path;
               existingSection.file_type = existingSection.file_type;
             }
@@ -318,12 +345,20 @@ exports.updateCourse = async (req, res) => {
         } else {
           let newFilePath = null;
           if (file) {
-            newFilePath = `/uploads/${courseId}/${file.originalname}`;
-            fs.renameSync(
-              path.join(__dirname, "../uploads/temp", file.originalname),
-              path.join(courseFolder, file.originalname)
-            );
-            uploadedFiles.push(newFilePath);
+            const tempFile = path.join(__dirname, "../uploads/temp", file.originalname);
+            const ext      = path.extname(file.originalname);
+            const base     = path.basename(file.originalname, ext);
+            const webpName = base + '.webp';
+            const destWebp = path.join(courseFolder, webpName);
+          
+            await sharp(tempFile)
+              .webp({ quality: 80 })
+              .toFile(destWebp);
+          
+            fs.unlinkSync(tempFile);
+          
+            newFilePath = `/uploads/${courseId}/${webpName}`;
+            uploadedFiles.push(destWebp);
           }
   
           await CourseSection.create(
