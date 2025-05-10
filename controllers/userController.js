@@ -201,3 +201,15 @@ exports.getUser = async (req, res) => {
     }
   };
   
+
+  exports.getUserList = async (req, res) => {
+    try {
+        const users = await User.findAll({
+            attributes: ['id', 'username', 'email', 'role'],
+        });
+        res.status(200).json(users);
+    } catch (error) {
+        console.error("Erreur lors de la récupération de la liste des utilisateurs :", error);
+        res.status(500).json({ error: "Erreur interne du serveur" });
+    }
+};

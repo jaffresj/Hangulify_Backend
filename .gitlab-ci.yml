@@ -16,4 +16,4 @@ deploy_backend:
     - ssh-keyscan -p $SSH_PORT -H $SSH_HOST >> ~/.ssh/known_hosts
   script:
     # on passe -p $SSH_PORT à ssh
-    - ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $BACKEND_PATH && git pull origin main && pm2 restart backend"
+    - ssh -p $SSH_PORT $SSH_USER@$SSH_HOST "cd $BACKEND_PATH && git pull origin main && npm i && pm2 restart backend"
