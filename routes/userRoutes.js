@@ -1,7 +1,7 @@
 const express = require('express');
 const { verifyToken, tokenInfo, checkSuspended } = require('../middlewares/authMiddleware');
 const { validateUpdatePassword } = require('../middlewares/validators');
-const { updateUserInfo, updatePassword, deleteUser, forgotPassword, resetPassword, getUser, getUserList } = require('../controllers/userController');
+const { updateUserInfo, updatePassword, deleteUser, forgotPassword, resetPassword, getUser, getUserList, enableOtp2FA, set2FAMethod, get2faMethod } = require('../controllers/userController');
 const { getCoursesList, getCourse } = require('../controllers/courseController');
 const router = express.Router();
 
@@ -14,5 +14,9 @@ router.get('/profile', verifyToken, checkSuspended, getUser);
 router.get('/courses/:id', tokenInfo, getCourse);
 router.get('/courses', tokenInfo, getCoursesList);
 router.get('/list', verifyToken, getUserList);
+router.post('/enable-otp-2fa', verifyToken, checkSuspended, enableOtp2FA);
+router.post('/set-2fa-method', verifyToken, checkSuspended, set2FAMethod);
+router.get('/2fa-method', verifyToken, checkSuspended, get2faMethod);
+
 
 module.exports = router;

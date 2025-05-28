@@ -4,12 +4,15 @@ const transporter = require('../utils/email');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const Role = require('../models/Role');
-const { encrypt } = require('../utils/cryptoUtils');
+const { encrypt, decrypt } = require('../utils/cryptoUtils');
 const handlebars = require('handlebars');
+const speakeasy = require('speakeasy');
 
 const fs = require('fs');
 const path = require('path');
 const configPath = path.join(__dirname, '../config/maintenance.json');
+
+const emailCodes = new Map();
 
 exports.register = async (req, res) => {
     const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
@@ -127,31 +130,109 @@ exports.login = async (req, res) => {
         user.lang = lang;
         await user.save();
 
-        const token = jwt.sign(
-            { id: user.id, email: user.email, role: user.role },
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN }
-        );
+        if (!user.twoFactorEnabled) {
+            return sendTokens(res, user);
+        }
 
-        const refreshToken = jwt.sign(
-            { id: user.id, email: user.email, role: user.role },
-            process.env.JWT_REFRESH_SECRET,
-            { expiresIn: '7d' }
-        );
+        if (user.twoFactorMethod === 'email') {
+            const code = Math.floor(100000 + Math.random()*900000).toString();
+            emailCodes.set(user.id, { code, expires: Date.now() + 5*60*1000 });
 
-        res.cookie('refreshToken', refreshToken, {
-            httpOnly: true,
-            secure: true,
-            sameSite: 'strict',
-            maxAge: 7 * 24 * 60 * 60 * 1000,
-        });
+            let pathToTemplate = '../templateMails/enCode2Fa.hbs';
+            let subject = 'Your Two-Factor Authentication Code';
+            if (lang === "fr") {
+                pathToTemplate = '../templateMails/frCode2Fa.hbs';
+                subject = 'Votre code de connexion';
+            } else if (lang === "kr") {
+                pathToTemplate = '../templateMails/krCode2Fa.hbs';
+                subject = '2단계 인증 코드';
+            }
 
-        res.status(200).send({ message: 'Connexion réussie', token });
+            const templateSource = fs.readFileSync(path.join(__dirname, pathToTemplate), 'utf-8');
+            const template = handlebars.compile(templateSource);
+
+            username = user.username;
+            
+            const emailContent = template({
+                username,
+                code,
+            });
+
+            try {
+                await transporter.sendMail({
+                    from: process.env.EMAIL_USER,
+                    to: user.email,
+                    subject: subject,
+                    html: emailContent,
+                });
+                console.log("✅ Email envoyé");
+            } catch (error) {
+                console.error("❌ Erreur envoi email :", error);
+            }
+            return res.status(200).send({ twoFactor: 'email', userId: user.id });
+        }
+
+        if (user.twoFactorMethod === 'otp') {
+                return res.status(200).send({ twoFactor: 'otp', userId: user.id });
+        }
     } catch (error) {
         console.error(error);
         res.status(500).send({ error: 'Erreur lors de la connexion' });
     }
 };
+
+exports.verify2FA = async (req, res) => {
+    const { userId, code } = req.body;
+    const user = await User.findByPk(userId);
+    if (!user || !user.twoFactorEnabled) {
+        return res.status(400).send({ error: '2FA non configurée' });
+    }
+
+    if (user.twoFactorMethod === 'email') {
+        const entry = emailCodes.get(user.id);
+        if (!entry || entry.expires < Date.now() || entry.code !== code) {
+        return res.status(400).send({ error: 'Code invalide ou expiré' });
+        }
+        emailCodes.delete(user.id);
+        return sendTokens(res, user);
+    }
+
+    if (user.twoFactorMethod === 'otp') {
+        speakeasy.totp({ secret: user.twoFactorSecret, encoding: 'base32' })
+        const verified = speakeasy.totp.verify({
+        secret: user.twoFactorSecret,
+        encoding: 'base32',
+        token: code.trim()
+        });
+        if (!verified) {
+        return res.status(400).send({ error: 'Code OTP invalide' });
+        }
+        return sendTokens(res, user);
+    }
+}
+
+function sendTokens(res, user) {
+    const token = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        process.env.JWT_SECRET,
+        { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+
+    const refreshToken = jwt.sign(
+        { id: user.id, email: user.email, role: user.role },
+        process.env.JWT_REFRESH_SECRET,
+        { expiresIn: '7d' }
+    );
+
+    res.cookie('refreshToken', refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: 'strict',
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.status(200).send({ message: 'Connexion réussie', token });
+}
 
 
 exports.verifyEmail = async (req, res) => {

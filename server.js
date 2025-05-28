@@ -71,24 +71,37 @@ app.use((req, res, next) => {
 app.use(checkBannedWords.checkBannedWords);
 app.use(ipBlacklist.checkIP);
 
-// --- Montage des routes REST ---
-const authRoutes        = require('./routes/authRoutes');
-const userRoutes        = require('./routes/userRoutes');
-const professorRoutes   = require('./routes/professorRoutes');
-const studentRoutes     = require('./routes/studentRoutes');
-const adminRoutes       = require('./routes/adminRoutes');
-const maintenanceRoutes = require('./routes/maintenanceRoutes');
-const patchNoteRoutes   = require('./routes/patchRoutes');
-const chatRoutes        = require('./routes/chatRoutes');
+console.log("Configuration de l'application chargée.");
+console.log("Chargement des routes...");
+try {
+  // --- Montage des routes REST ---
+  const authRoutes        = require('./routes/authRoutes');
+  const userRoutes        = require('./routes/userRoutes');
+  const professorRoutes   = require('./routes/professorRoutes');
+  const studentRoutes     = require('./routes/studentRoutes');
+  const adminRoutes       = require('./routes/adminRoutes');
+  const maintenanceRoutes = require('./routes/maintenanceRoutes');
+  const patchNoteRoutes   = require('./routes/patchRoutes');
+  const chatRoutes        = require('./routes/chatRoutes');
 
-app.use('/auth',        authRoutes);
-app.use('/user',        userRoutes);
-app.use('/professor',   professorRoutes);
-app.use('/student',     studentRoutes);
-app.use('/admin',       adminRoutes);
-app.use('/maintenance', maintenanceRoutes);
-app.use('/patchnote',   patchNoteRoutes);
-app.use('/chat',        chatRoutes);
+  app.use('/auth',        authRoutes);
+  app.use('/user',        userRoutes);
+  app.use('/professor',   professorRoutes);
+  app.use('/student',     studentRoutes);
+  app.use('/admin',       adminRoutes);
+  app.use('/maintenance', maintenanceRoutes);
+  app.use('/patchnote',   patchNoteRoutes);
+  app.use('/chat',        chatRoutes);
+} catch (err) {
+  console.error("❌ Erreur lors du chargement des routes :", err);
+  logger.error({
+    message: `Erreur chargement routes : ${err.message}`,
+    stack: err.stack
+  });
+  process.exit(1);
+}
+
+console.log("Routes chargées.");
 
 // Route de base
 app.get('/', (req, res) => {

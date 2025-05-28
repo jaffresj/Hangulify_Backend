@@ -4,6 +4,11 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const transporter = require('../utils/email');
 const { encrypt, decrypt } = require('../utils/cryptoUtils');
+const speakeasy = require('speakeasy');
+const qrcode = require('qrcode');
+const handlebars = require('handlebars');
+const fs = require('fs');
+const path = require('path');
 
 
 exports.updateUserInfo = async (req, res) => {
@@ -29,6 +34,39 @@ exports.updateUserInfo = async (req, res) => {
         console.error(error);
         res.status(500).send({ error: 'Erreur lors de la mise à jour du nom d\'utilisateur' });
     }
+};
+
+exports.enableOtp2FA = async (req, res) => {
+    const user = await User.findByPk(req.user.id);
+
+    if (!user.twoFactorSecret) {
+        const secret = speakeasy.generateSecret({ length: 20 });
+        user.twoFactorSecret   = secret.base32;
+        user.twoFactorMethod   = 'otp';
+        user.twoFactorEnabled  = true;
+        await user.save();
+    }
+
+    const otpAuthUrl = speakeasy.otpauthURL({
+        secret:  user.twoFactorSecret,
+        label:   `Hangulify (${decrypt(user.email)})`,
+        issuer:  'Hangulify',
+        encoding:'base32'
+    });
+    const qrDataUrl = await qrcode.toDataURL(otpAuthUrl);
+    res.send({ qrDataUrl });
+};
+
+exports.set2FAMethod = async (req, res) => {
+  const { method } = req.body;
+  const user = await User.findByPk(req.user.id);
+  if (!['none','email','otp'].includes(method)) {
+    return res.status(400).send({ error: 'Méthode invalide' });
+  }
+  user.twoFactorMethod  = method;
+  user.twoFactorEnabled = method !== 'none';
+  await user.save();
+  res.send({ message: `2FA mise à jour (${method})` });
 };
 
 
@@ -202,7 +240,7 @@ exports.getUser = async (req, res) => {
   };
   
 
-  exports.getUserList = async (req, res) => {
+exports.getUserList = async (req, res) => {
     try {
         const users = await User.findAll({
             attributes: ['id', 'username', 'email', 'role'],
@@ -213,3 +251,11 @@ exports.getUser = async (req, res) => {
         res.status(500).json({ error: "Erreur interne du serveur" });
     }
 };
+
+exports.get2faMethod = async (req, res) => {
+  const user = await User.findByPk(req.user.id);
+  if (!user) {
+    return res.status(404).send({ error: 'Utilisateur non trouvé' });
+  }
+  res.send({ method: user.twoFactorMethod, enabled: user.twoFactorEnabled });
+}

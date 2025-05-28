@@ -1,5 +1,5 @@
 const express = require('express');
-const { register, login, verifyEmail, refreshToken, logout, hasrefreshTokenVerif } = require('../controllers/authController');
+const { register, login, verifyEmail, refreshToken, logout, hasrefreshTokenVerif, verify2FA } = require('../controllers/authController');
 const { verifyToken } = require("../middlewares/authMiddleware");
 const router = express.Router();
 
@@ -12,5 +12,6 @@ router.get("/validate-token", verifyToken, (req, res) => {
     res.status(200).send({ valid: true, user: req.user });
 });
 router.get('/has-refresh-token', hasrefreshTokenVerif);
+router.post('/verify-2fa', verify2FA);
 
 module.exports = router;

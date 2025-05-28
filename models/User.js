@@ -17,9 +17,9 @@ const User = db.define('User', {
       this.setDataValue('email', encrypt(value));
     },
     get() {
-      const encryptedEmail = this.getDataValue('email');
-      return encryptedEmail ? decrypt(encryptedEmail) : null;
-    },
+      const encrypted = this.getDataValue('email');
+      return encrypted ? decrypt(encrypted) : null;
+    }
   },
   username: {
     type: DataTypes.STRING(45),
@@ -70,10 +70,26 @@ const User = db.define('User', {
     type: DataTypes.STRING(2),
     allowNull: false,
     defaultValue: 'en',
+  },
+
+  twoFactorMethod: {
+    type: DataTypes.ENUM('none', 'email', 'otp'),
+    allowNull: false,
+    defaultValue: 'none',
+  },
+  twoFactorSecret: {
+    type: DataTypes.STRING(255),
+    allowNull: true,
+  },
+  twoFactorEnabled: {
+    type: DataTypes.BOOLEAN,
+    allowNull: false,
+    defaultValue: false,
   }
+
 }, {
   tableName: 'users',
-  timestamps: false, 
+  timestamps: false,
 });
 
 User.belongsTo(Role, { foreignKey: 'role', targetKey: 'role' });
