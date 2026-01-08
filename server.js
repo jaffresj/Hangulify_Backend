@@ -93,7 +93,7 @@ try {
   app.use('/patchnote',   patchNoteRoutes);
   app.use('/chat',        chatRoutes);
 } catch (err) {
-  console.error("❌ Erreur lors du chargement des routes :", err);
+  console.error("Erreur lors du chargement des routes :", err);
   logger.error({
     message: `Erreur chargement routes : ${err.message}`,
     stack: err.stack
@@ -109,7 +109,8 @@ app.get('/', (req, res) => {
 });
 
 // Gestion des erreurs Express
-app.use((err, req, res, next) => {
+/* eslint-disable-next-line no-unused-vars */
+app.use((err, req, res, _next) => {
   logger.error({
     message: `Erreur : ${err.message}`,
     requestId: req.requestId,
@@ -143,7 +144,7 @@ io.use((socket, next) => {
   try {
     socket.user = jwt.verify(token, process.env.JWT_SECRET);
     next();
-  } catch (e) {
+  } catch {
     next(new Error("Unauthorized"));
   }
 });
@@ -250,15 +251,20 @@ io.on('connection', socket => {
 // --- Démarrage du serveur HTTP et WebSocket ---
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-  console.log(`✅ Serveur démarré sur http://localhost:${PORT}`);
+  console.log(`Serveur démarré sur http://localhost:${PORT}`);
   if (process.env.NODE_ENV === 'production') {
     const transporter = require('./utils/email');
     const TEST_EMAIL  = process.env.TEST_EMAIL;
-    transporter.sendMail({
-      from: `"Hangulify Test" <${process.env.EMAIL_HOST}>`,
-      to: TEST_EMAIL,
-      subject: '✅ Test SMTP démarrage',
-      text: 'Test d’envoi de mail au démarrage de Hangulify.'
-    }).catch(err => console.error('❌ Échec mail test :', err));
+    const fromAddress = process.env.EMAIL_FROM || process.env.EMAIL_USER || `no-reply@${process.env.EMAIL_HOST || 'localhost'}`;
+    if (TEST_EMAIL) {
+      transporter.sendMail({
+        from: `"Hangulify Test" <${fromAddress}>`,
+        to: TEST_EMAIL,
+        subject: 'Test SMTP démarrage',
+        text: 'Test d’envoi de mail au démarrage de Hangulify.'
+      }).catch(err => console.error('Échec mail test :', err));
+    } else {
+      console.warn('TEST_EMAIL non défini : test SMTP ignoré');
+    }
   }
 });
