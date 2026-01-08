@@ -85,9 +85,9 @@ exports.assignHomework = async (req, res) => {
                   subject: subject,
                   html: emailContent,
               });
-              console.log("✅ Email envoyé");
+              console.log("Email envoyé");
           } catch (error) {
-              console.error("❌ Erreur envoi email :", error);
+              console.error("Erreur envoi email :", error);
           }
         }
       }
@@ -247,9 +247,9 @@ exports.submitHomework = async (req, res) => {
               subject: subject,
               html: emailContent,
           });
-          console.log("✅ Email envoyé");
+          console.log("Email envoyé");
       } catch (error) {
-          console.error("❌ Erreur envoi email :", error);
+          console.error("Erreur envoi email :", error);
       }
     }
   } catch (error) {

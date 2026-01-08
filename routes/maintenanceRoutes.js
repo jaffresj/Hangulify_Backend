@@ -17,10 +17,10 @@ router.post('/', (req, res) => {
   
     try {
       fs.writeFileSync(configPath, JSON.stringify({ maintenance,  pages}, null, 2));
-      console.log("✅ Fichier mis à jour !");
+      console.log("Fichier mis à jour !");
       res.json({ success: true, maintenance });
     } catch (err) {
-      console.error("❌ Erreur écriture :", err);
+      console.error("Erreur écriture :", err);
       res.status(500).json({ error: "Erreur d’écriture" });
     }
   });

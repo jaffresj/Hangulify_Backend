@@ -60,9 +60,9 @@ cron.schedule('0 9 * * *', async () => { // Exécuté tous les jours à 9h
                         subject: subject,
                         html: emailContent,
                     });
-                    console.log("✅ Email envoyé");
+                    console.log("Email envoyé");
                 } catch (error) {
-                    console.error("❌ Erreur envoi email :", error);
+                    console.error("Erreur envoi email :", error);
                 }
             }
         }

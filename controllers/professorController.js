@@ -3,7 +3,7 @@ const User = require('../models/User');
 const transporter = require('../utils/email');
 const Course = require('../models/Course');
 const CourseSection = require('../models/CourseSection');
-const { encrypt } = require('../utils/cryptoUtils');
+const { hmacLookup } = require('../utils/cryptoUtils');
 const handlebars = require('handlebars');
 
 const fs = require('fs');
@@ -35,9 +35,7 @@ exports.inviteStudent = async (req, res) => {
             return res.status(404).send({ error: 'Professeur non trouvé' });
         }
 
-        const encryptEmail = encrypt(email);
-
-        const student = await User.findOne({ where: { email: encryptEmail } });
+        const student = await User.findOne({ where: { email_lookup: hmacLookup(email) } });
         if (!student) {
             return res.status(404).send({ error: 'Étudiant non trouvé' });
         }
@@ -71,9 +69,9 @@ exports.inviteStudent = async (req, res) => {
                 subject: subject,
                 html: emailContent,
             });
-            console.log("✅ Email envoyé");
+            console.log("Email envoyé");
         } catch (error) {
-            console.error("❌ Erreur envoi email :", error);
+            console.error("Erreur envoi email :", error);
         }
 
         res.status(200).send({ message: 'Invitation envoyée avec succès' });
@@ -85,7 +83,7 @@ exports.inviteStudent = async (req, res) => {
 
 exports.updateStudentsList = async (req, res) => {
     const professorId = req.user.id;
-    const { studentIds, lang } = req.body;
+    const { studentIds } = req.body;
 
     try {
         const professor = await User.findByPk(professorId);
@@ -137,9 +135,9 @@ exports.updateStudentsList = async (req, res) => {
                         subject: subject,
                         html: emailContent,
                     });
-                    console.log("✅ Email envoyé");
+                    console.log("Email envoyé");
                 } catch (error) {
-                    console.error("❌ Erreur envoi email :", error);
+                    console.error("Erreur envoi email :", error);
                 }
             }
         }
