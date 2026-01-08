@@ -1,23 +1,38 @@
 const { DataTypes } = require('sequelize');
 const db = require('../config/db');
 const Role = require('./Role');
-const { encrypt, decrypt } = require('../utils/cryptoUtils');
+const { encrypt, decrypt, hmacLookup } = require('../utils/cryptoUtils');
 
 const User = db.define('User', {
   id: {
     type: DataTypes.INTEGER,
     autoIncrement: true,
     primaryKey: true,
-  },
-  email: {
-    type: DataTypes.STRING(255),
+  }, 
+  email_encrypted: {
+    type: DataTypes.STRING(1000),
     allowNull: false,
     unique: true,
+    field: 'email',
+  },
+  email_lookup: {
+    type: DataTypes.STRING(64),
+    allowNull: true,
+    unique: true,
+  },
+  email: {
+    type: DataTypes.VIRTUAL,
     set(value) {
-      this.setDataValue('email', encrypt(value));
+      if (value == null) return;
+      this.setDataValue('email_encrypted', encrypt(value));
+      try {
+        this.setDataValue('email_lookup', hmacLookup(value));
+      } catch {
+        this.setDataValue('email_lookup', null);
+      }
     },
     get() {
-      const encrypted = this.getDataValue('email');
+      const encrypted = this.getDataValue('email_encrypted') || this.getDataValue('email');
       return encrypted ? decrypt(encrypted) : null;
     }
   },
@@ -35,6 +50,7 @@ const User = db.define('User', {
     defaultValue: false,
   },
   role: {
+    ENUM: ['admin', 'student'],
     type: DataTypes.STRING(35),
     allowNull: false,
   },

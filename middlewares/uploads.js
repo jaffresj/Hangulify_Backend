@@ -3,7 +3,7 @@ const fs = require("fs");
 const path = require("path");
 const { v4: uuidv4 } = require('uuid');
 
-const MAX_UPLOAD_SIZE = parseInt(process.env.MAX_UPLOAD_SIZE, 10) || 10 * 1024 * 1024; // 10 MB by default
+const MAX_UPLOAD_SIZE = parseInt(process.env.MAX_UPLOAD_SIZE, 10) || 10 * 1024 * 1024; // 10 MB par défaut
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -21,7 +21,7 @@ const storage = multer.diskStorage({
 const ALLOWED_EXT = ['.pdf', '.jpg', '.jpeg', '.png', '.gif', '.zip', '.doc', '.docx', '.ppt', '.pptx', '.mp4', '.txt'];
 
 const fileFilter = (req, file, cb) => {
-  // Only accept files under fields named like sections[...][file]
+  // N'accepter que les fichiers sous des champs nommés comme sections[...][file]
   if (!(file.fieldname.startsWith("sections") && file.fieldname.includes("[file]"))) {
     return cb(new multer.MulterError("LIMIT_UNEXPECTED_FILE", file.fieldname), false);
   }

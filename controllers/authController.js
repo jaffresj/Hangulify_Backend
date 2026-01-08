@@ -4,7 +4,7 @@ const transporter = require('../utils/email');
 const { v4: uuidv4 } = require('uuid');
 const User = require('../models/User');
 const Role = require('../models/Role');
-const { encrypt, decrypt } = require('../utils/cryptoUtils');
+const { hmacLookup } = require('../utils/cryptoUtils');
 const handlebars = require('handlebars');
 const speakeasy = require('speakeasy');
 
@@ -29,9 +29,8 @@ exports.register = async (req, res) => {
             return res.status(400).send({ error: 'Rôle invalide' });
         }
 
-        const encryptEmail = encrypt(email);
 
-        const userExists = await User.findOne({ where: { email } });
+        const userExists = await User.findOne({ where: { email_lookup: hmacLookup(email) } });
         if (userExists) {
             return res.status(400).send({ error: 'Email déjà utilisé' });
         }
@@ -46,7 +45,7 @@ exports.register = async (req, res) => {
         const verificationToken = uuidv4();
 
         const newUser = await User.create({
-            email: encryptEmail,
+            email: email,
             password: hashedPassword,
             username,
             role,
@@ -82,9 +81,9 @@ exports.register = async (req, res) => {
                 subject: subject,
                 html: emailContent,
             });
-            console.log("✅ Email envoyé");
+            console.log("Email envoyé");
         } catch (error) {
-            console.error("❌ Erreur envoi email :", error);
+            console.error("Erreur envoi email :", error);
         }
 
         res.status(201).send({
@@ -108,8 +107,7 @@ exports.login = async (req, res) => {
     const { email, password, lang } = req.body;
 
     try {
-        const encryptedEmail = encrypt(email);
-        const user = await User.findOne({ where: { email: encryptedEmail } });
+        const user = await User.findOne({ where: { email_lookup: hmacLookup(email) } });
         if (!user) return res.status(400).send({ error: 'Échec de la connexion. Veuillez vérifier vos identifiants.' });
 
         if (!user.isVerified) {
@@ -165,9 +163,9 @@ exports.login = async (req, res) => {
                     subject: subject,
                     html: emailContent,
                 });
-                console.log("✅ Email envoyé");
+                console.log("Email envoyé");
             } catch (error) {
-                console.error("❌ Erreur envoi email :", error);
+                console.error("Erreur envoi email :", error);
             }
             return res.status(200).send({ twoFactor: 'email', userId: user.id });
         }

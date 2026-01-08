@@ -3,7 +3,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const transporter = require('../utils/email');
-const { encrypt, decrypt } = require('../utils/cryptoUtils');
+const { hmacLookup } = require('../utils/cryptoUtils');
 const speakeasy = require('speakeasy');
 const qrcode = require('qrcode');
 const handlebars = require('handlebars');
@@ -49,7 +49,7 @@ exports.enableOtp2FA = async (req, res) => {
 
     const otpAuthUrl = speakeasy.otpauthURL({
         secret:  user.twoFactorSecret,
-        label:   `Hangulify (${decrypt(user.email)})`,
+        label:   `Hangulify (${user.email})`,
         issuer:  'Hangulify',
         encoding:'base32'
     });
@@ -126,9 +126,7 @@ exports.forgotPassword = async (req, res) => {
     const { email } = req.body;
 
     try {
-        const encryptedEmail = encrypt(email);
-
-        const user = await User.findOne({ where: { email: encryptedEmail } });
+        const user = await User.findOne({ where: { email_lookup: hmacLookup(email) } });
         if (!user) {
             return res.status(404).send({ error: 'Aucun utilisateur trouvé avec cet email' });
         }
@@ -167,9 +165,9 @@ exports.forgotPassword = async (req, res) => {
                 subject: subject,
                 html: emailContent,
             });
-            console.log("✅ Email envoyé");
+            console.log("Email envoyé");
         } catch (error) {
-            console.error("❌ Erreur envoi email :", error);
+            console.error("Erreur envoi email :", error);
         }
 
         await user.save();
@@ -222,17 +220,16 @@ exports.getUser = async (req, res) => {
         return res.status(401).json({ error: "Utilisateur non authentifié" });
       }
   
-      const userFromDb = await User.findByPk(user.id, {
-        attributes: ['id', 'username', 'email', 'role'],
-      });
+            const userFromDb = await User.findByPk(user.id, {
+                attributes: ['id', 'username', 'email', 'role'],
+            });
   
       if (!userFromDb) {
         return res.status(404).json({ error: "Utilisateur introuvable" });
       }
 
-      userFromDb.email = decrypt(userFromDb.email);
-
-      res.status(200).json(userFromDb);
+    // `email` is a virtual attribute backed by encrypted storage; getter returns plaintext
+    res.status(200).json(userFromDb);
     } catch (error) {
       console.error("Erreur lors de la récupération des informations utilisateur :", error);
       res.status(500).json({ error: "Erreur interne du serveur" });

@@ -6,7 +6,7 @@ const isSecure = typeof process.env.EMAIL_SECURE !== 'undefined'
   ? process.env.EMAIL_SECURE === 'true'
   : port === 465;
 
-// By default, require valid TLS in production. Allow override via TLS_REJECT_UNAUTHORIZED (set to 'false' only for local testing).
+// Par défaut, require valid TLS en production
 const tlsRejectUnauthorized = typeof process.env.TLS_REJECT_UNAUTHORIZED !== 'undefined'
   ? process.env.TLS_REJECT_UNAUTHORIZED !== 'false'
   : process.env.NODE_ENV === 'production';
